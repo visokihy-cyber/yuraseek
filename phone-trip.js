@@ -208,7 +208,7 @@ const mapRoute = document.getElementById('map-route');
       const total = read().length;
       saveShortcut.hidden = total < 6;if(!sharing)saveShortcut.textContent=t('Скачать файл для карты','Get the map file');
       dialog.classList.toggle('phone-no-places', !total);
-      endpoints.textContent = town('start').name === town('end').name
+      endpoints.textContent = !town('start') ? '' : town('start').name === town('end').name
         ? town('start').name + t(' · туда и обратно', ' · round trip')
         : town('start').name + ' → ' + town('end').name;
 

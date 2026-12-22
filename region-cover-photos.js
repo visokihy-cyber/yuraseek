@@ -6,12 +6,14 @@
     const photo=src.replace(/^\//,'').replace('-480.webp','-960.webp').replace(/^(destination-(?:new-zealand|costa-rica))\.jpg$/,'$1-960.webp');
     const old=sources.get(slug);sources.delete(slug);
     const name=link.querySelector('h3')?.textContent||'';
-    if(old?.dataset.photo===photo&&old.firstElementChild.textContent===name)return;
+    const en=document.documentElement.lang==='en';
+    const own=o?.src?(o.creditText||(en?'YuraSeek collection':'Из коллекции YuraSeek')):'';
+    const same=old?.dataset.photo===photo&&(!own||old.lastElementChild.textContent===own);
+    if(same&&old.firstElementChild.textContent===name)return;
     const title=document.createElement('span'),by=document.createElement('span');
     title.textContent=name;
-    if(old?.dataset.photo===photo){old.firstElementChild.replaceWith(title);return;}
-    const en=document.documentElement.lang==='en';
-    if(o?.src)by.textContent=o.creditText||(en?'YuraSeek collection':'Из коллекции YuraSeek');
+    if(same){old.firstElementChild.replaceWith(title);return;}
+    if(own)by.textContent=own;
     else{
       const meta=window.YS_CONTENT?.carousels?.[slug]?.find(p=>p.src===photo);
       const html=en?meta?.creditHTMLEn:meta?.creditHTML;
@@ -34,7 +36,7 @@
     const slug=new URL(link.href).pathname.split('/').pop().replace(/\.html$/,'');
     const o=window.YS_CONTENT?.countries?.[slug]?.cover,img=link.querySelector('.photo img');
     if(!img)continue;
-    const src=o?.src?'/'+o.src.replace(/^\//,''):img.getAttribute('src');
+    const src=o?.src?'/'+o.src.replace(/^\//,''):img.getAttribute('src')?.replace(/^\/?(destination-(?:new-zealand|costa-rica))\.jpg$/,'/$1-960.webp');
     if(src&&/-(480|960)\.webp$/.test(src)){
       const small=src.replace('-960.webp','-480.webp'),large=src.replace('-480.webp','-960.webp');
       const picture=img.closest('picture'),same=small===img.getAttribute('src');
@@ -48,6 +50,7 @@
     if(o.src&&o.alt){
       if(document.documentElement.lang!=='en')img.alt=o.alt;
       else if(o.altEn&&(!o.altSource||o.altSource===o.src))img.alt=o.altEn;
+      else if(!/[А-Яа-яЁё]/.test(o.alt))img.alt=o.alt;
       else if(img.closest('picture')?.getAttribute('data-small')!==src.replace('-960.webp','-480.webp'))img.alt=link.querySelector('h3')?.textContent||'';
     }
     img.style.objectPosition=(o.focusX??50)+'% '+(o.focusY??50)+'%';

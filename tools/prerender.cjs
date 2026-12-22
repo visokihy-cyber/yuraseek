@@ -45,7 +45,7 @@ async function build(file){
   .replace(/<script data-initial-pane>[\s\S]*?<\/script>/g,'')
   .replace(/<body[^>]*>/,m=>m+'<script data-initial-pane>if(location.hash==="#geography"&&matchMedia("(max-width:700px)").matches){document.body.dataset.pane="map";document.body.classList.add("country-map-mode")}</script>')
   .replace('<main id="cards"',()=>nav.outerHTML+'<main id="cards"');
- if(!output.includes('href="/trip-collection.css'))output=output.replace('</head>','<link rel="stylesheet" href="/trip-collection.css?v=20261222-09"></head>');
+ if(!output.includes('href="/trip-collection.css'))output=output.replace('</head>','<link rel="stylesheet" href="/trip-collection.css?v=20261222-10"></head>');
  fs.writeFileSync(path.join(root,file),output);console.log(file,count);
  dom.window.close();
 }
@@ -132,7 +132,27 @@ function buildHomeExample(){
   const payload=JSON.stringify({...sample,config:example.config}).replace(/</g,'\\u003c');
   run('data=JSON.parse('+JSON.stringify(payload)+');shortNames=data.points.map(p=>p.shortName||p.name);showExample()');
   const doc=dom.window.document;
-  const credits=photoSources(doc,db,sample,JSON.parse(read('site-content.json')),english);
+  const content=JSON.parse(read('site-content.json'));
+  dom.window.YS_CONTENT=content;
+  run(read('region-cover-photos.js'));
+  const directory=doc.getElementById('dest-list');
+  const destinations=Array.from(doc.querySelectorAll('#destination-cards a.country'),card=>{
+   const id=card.pathname.split('/').pop().replace(/\.html$/,''),r=db.regions.find(x=>x.slug===id);
+   if(!r)throw Error('Unknown region '+id);
+   const item=doc.createElement('a');
+   item.dataset.tripKey=r.storageKey||id+'-selection-v1';
+   item.href=card.pathname+'#choose';
+   item.textContent=card.querySelector('h3').textContent.trim();
+   return item;
+  });
+  if(!directory||!destinations.length)throw Error('Missing destinations');
+  directory.replaceChildren(...destinations);
+  source=source.replace(/<div class="home-dest-links" id="dest-list">[\s\S]*?<\/div>/,()=>directory.outerHTML);
+  const pictures=Array.from(doc.querySelectorAll('#destination-cards a.country .photo'),el=>el.innerHTML);
+  let index=0;
+  source=source.replace(/(<a class="country" href="[^"]+"><div class="photo">)[\s\S]*?(<\/div>)/g,(_,open,close)=>open+pictures[index++]+close);
+  if(index!==destinations.length||!source.includes(directory.outerHTML))throw Error('Check home page navigation and covers');
+  const credits=photoSources(doc,db,sample,content,english);
   source=source.replace(/<div id="ys-photo-sources">[\s\S]*?<\/div>/,()=>credits);
   if(doc.querySelectorAll('#home-demo-places a').length!==6||doc.querySelectorAll('#home-text-example a').length!==6)throw Error('Missing example links');
   const seed='<script type="application/json" id="home-demo-data">'+payload+'</script>';

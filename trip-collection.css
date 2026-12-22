@@ -276,3 +276,6 @@ body #ys-collection .collection-clear:focus-visible,#collection-confirm [data-co
 
 #ys-collection .collection-shared{margin-block:5px;border-color:#94bcb5}
 #ys-collection .collection-shared strong{color:#276357;font-size:13px;font-weight:600}
+body #ys-collection.trip-direct :is(.collection-towns,.phone-cities,.collection-city-credit){display:none!important}
+body #ys-collection.trip-direct .collection-tools{grid-template-columns:1fr}
+body #ys-collection.trip-direct .collection-downloads{padding-top:0}

@@ -7,7 +7,7 @@ function element(parent,type,attrs,text){
  parent.append(node);return node;
 }
 export function routeOutline(host,outline,stops,start,end,title,select){
- const loop=start.id===end.id,route=[start,...stops,end];
+ const direct=!start||!end,loop=!direct&&start.id===end.id,route=direct?stops:[start,...stops,end];
  const width=Math.max(280,Math.round(host.clientWidth)),height=Math.max(180,Math.round(host.clientHeight));
  const raw=route.map(p=>[p.lon,p.lat]);
  const [x0,x1,y0,y1]=[Math.min(...raw.map(p=>p[0])),Math.max(...raw.map(p=>p[0])),Math.min(...raw.map(p=>p[1])),Math.max(...raw.map(p=>p[1]))];
@@ -27,7 +27,7 @@ export function routeOutline(host,outline,stops,start,end,title,select){
  const used=[],stem=element(svg,'g',{}),pins=[];
  route.forEach((p,i)=>{
   if(i===route.length-1&&loop)return;
-  const city=!i||i===route.length-1,n=city?(i?'B':'A'):String(i);
+  const city=!direct&&(!i||i===route.length-1),index=direct?i:i-1,n=city?(i?'B':'A'):String(index+1);
   const [cx,cy]=xy(raw[i]);let x=cx,y=cy;
   for(let k=1;k<300&&used.some(([a,b])=>Math.hypot(x-a,y-b)<36);k++){
    const r=10*Math.sqrt(k),u=cx+Math.cos(k*2.4)*r,v=cy+Math.sin(k*2.4)*r;
@@ -42,8 +42,8 @@ export function routeOutline(host,outline,stops,start,end,title,select){
   element(g,'text',{x:0,y:4.7,'text-anchor':'middle',fill:'white','font-size':14,'font-weight':700},n);
   if(!city){
    pins.push(g);g.setAttribute('tabindex','0');g.setAttribute('role','button');
-   g.addEventListener('click',()=>select(i-1));
-   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(i-1)}});
+   g.addEventListener('click',()=>select(index));
+   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(index)}});
   }
  });
  host.replaceChildren(svg);

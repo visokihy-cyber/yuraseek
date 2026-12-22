@@ -1,4 +1,5 @@
 (()=>{'use strict';
+if(window.YS_REGION?.preview||/\/(?:region-preview|region-template)\.html$/.test(location.pathname))return;
 const METRICA=113811855,GOOGLE='G-5563LZT5NL',KEY='yuraseek-analytics-consent';let started=false,sessionChoice=null;
 const en=document.documentElement.lang==='en',t=(ru,enText)=>en?enText:ru;
 const OWNER_KEY='yuraseek-owner-mode';

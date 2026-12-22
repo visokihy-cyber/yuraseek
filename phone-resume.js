@@ -1,6 +1,23 @@
 // The directory links supply the localized region names and the exact selection keys.
 const nav=document.querySelector('.home-dest-nav');
 const phone=matchMedia('(max-width:700px)');
+// Region publications update the cards even if the directory has not been rebuilt yet.
+const directory=nav.querySelector('.home-dest-links');
+const byPath=new Map(Array.from(directory.querySelectorAll('a[data-trip-key]'),a=>[a.pathname,a]));
+const regions=Array.from(document.querySelectorAll('#destination-cards a.country'),a=>{
+  const id=a.pathname.split('/').pop().replace(/\.html$/,'');
+  const label=a.querySelector('h3')?.textContent.trim();
+  if(!id||!label||a.origin!==location.origin)return null;
+  let link=byPath.get(a.pathname);
+  if(!link){
+    link=document.createElement('a');link.href=a.pathname+'#choose';
+    link.dataset.tripKey=id+'-selection-v1';
+  }
+  if(link.textContent!==label)link.textContent=label;
+  return link;
+}).filter(Boolean);
+const visible=Array.from(directory.querySelectorAll('a[data-trip-key]'));
+if(regions.length&&(visible.length!==regions.length||regions.some((link,i)=>link!==visible[i])))directory.replaceChildren(...regions);
 const picker=nav.querySelector('.dest-picker');
 if(picker){
   const destinations=nav.querySelectorAll('[data-trip-key]');

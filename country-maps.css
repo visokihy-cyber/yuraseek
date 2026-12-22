@@ -41,4 +41,4 @@ body.country-page .card .cardbody{padding:16px}body.country-page .card .category
 #hotelSearch .hotel-area select{width:100%;text-overflow:ellipsis}
 #hotelSearch .dialog-footnote{font-size:13px;margin:12px 0 0}
 #hotelDialog{max-height:calc(100dvh - 26px);overflow-y:auto;overscroll-behavior:contain}
-
+.ys-map-wait{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;height:100%;min-height:110px;padding:12px;background:#f3f7f8;color:#496270;font-size:14px}.ys-map-wait button{min-height:44px;background:white;color:#234b5f;border:1px solid #bdcfd5;padding:8px 14px;border-radius:10px;cursor:pointer}.ys-map-wait button:hover{background:#e5efef}

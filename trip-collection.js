@@ -1,10 +1,10 @@
-import {routeOutline} from './trip-outline.js?v=20261222-06';
-import {tripRegions} from './trip-regions.js?v=20261222-06';
-import {enhanceCatalogue} from './trip-catalog.js?v=20261222-06';
-import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-06';
-import {collectionTemplate} from './trip-collection-view.js?v=20261222-06';
-import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-06';
-import {installMobileTrip} from './phone-trip.js?v=20261222-06';
+import {routeOutline} from './trip-outline.js?v=20261222-07';
+import {tripRegions} from './trip-regions.js?v=20261222-07';
+import {enhanceCatalogue} from './trip-catalog.js?v=20261222-07';
+import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-07';
+import {collectionTemplate} from './trip-collection-view.js?v=20261222-07';
+import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-07';
+import {installMobileTrip} from './phone-trip.js?v=20261222-07';
 const region=window.YS_REGION;
 if(region?.places?.length&&tripRegions[region.slug])init();
 function init(){
@@ -18,6 +18,7 @@ function init(){
  window.YuraHotelStarts=config.startByPlace||{};
  window.YuraHotelRegions=config.hotelRegions||[];
  window.YuraHotelTowns=choices.map(c=>({...c,group:countryName(c)}));
+ document.dispatchEvent(new CustomEvent('ys:hotel-areas'));
  const option=c=>'<option value="'+c.id+'">'+xml(c.name)+'</option>';
  const groups=[...new Set(choices.map(countryName))];
  const townOptions=groups.length>1?groups.map(label=>'<optgroup label="'+xml(label)+'">'+choices.filter(c=>countryName(c)===label).map(option).join('')+'</optgroup>').join(''):choices.map(option).join('');

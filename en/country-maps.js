@@ -15,6 +15,42 @@ function setViewFromActive(){if(select.dataset.active==='google'&&googleMap&&!pe
 const schemeBase=schema.getAttribute('viewBox').split(/\s+/).map(Number);
 let initialScheme=true,layoutFrame=0;
 const schemeGroups=new WeakMap();
+function schemeSearch(){
+ if(select.dataset.active!=='scheme'||initialScheme||!schema.ysProjection)return null;
+ const [x,y,w,h]=schema.getAttribute('viewBox').split(/\s+/).map(Number);
+ const p=schema.ysProjection,center=p.coords(x+w/2,y+h/2);
+ if(!p.contains(center.lat,center.lng))return null;
+ return {center,contains(point){
+  const [a,b]=p.xy(point.lng,point.lat);
+  const margin=9/(schema.getScreenCTM()?.a||1);
+  return x-margin<=a&&a<=x+w+margin&&y-margin<=b&&b<=y+h+margin;
+ }};
+}
+function focusScheme(lat,lng,km=22){
+ const p=schema.ysProjection;
+ if(!p||!p.contains(lat,lng))return false;
+ const [x,y]=p.xy(lng,lat),aspect=schema.clientHeight/Math.max(schema.clientWidth,1);
+ if(!aspect)return false;
+ const w=Math.max(schemeBase[2]/32,Math.min(p.scale*km/111,Number(schema.dataset.overviewWidth)*.75||schemeBase[2]/3));
+ const h=w*aspect;
+ setSchemeBox([x-w/2,y-h/2,w,h]);
+ return true;
+}
+function drawSchemePosition(matrix){
+ const p=schema.ysProjection,here=devicePosition;
+ let g=schema.querySelector('.scheme-location');
+ if(!here||!p?.contains(here.lat,here.lng)){g?.remove();return}
+ if(!g){
+  g=document.createElementNS(schema.namespaceURI,'g');
+  g.setAttribute('class','scheme-location');g.setAttribute('pointer-events','none');g.setAttribute('role','img');
+  g.innerHTML='<circle fill="#1973ca" fill-opacity=".12" stroke="#1973ca" stroke-opacity=".5" stroke-width="1"/><circle fill="#136dc3" r="7" stroke="white" stroke-width="3"/>';
+  schema.append(g);
+ }
+ const [x,y]=p.xy(here.lng,here.lat);
+ g.setAttribute('transform','translate('+x+' '+y+') scale('+(1/matrix.a)+')');
+ g.setAttribute('aria-label',ht('Вы здесь','You are here'));
+ g.firstElementChild.setAttribute('r',Math.max(10,here.accuracy*p.scale*matrix.a/111000));
+}
 function schemeFit(){
  if(select.value!=='scheme'||!schema.clientWidth||!schema.clientHeight)return;
  const places=[...schema.querySelectorAll('.mapmark .marker-dot')];if(!places.length)return;
@@ -32,6 +68,7 @@ function sizeSchemeMarkers(){
  if(select.value!=='scheme'||!schema.clientWidth||!schema.clientHeight)return;
  if(initialScheme)schemeFit();
  const m=schema.getScreenCTM();if(!m||!m.a)return;
+ drawSchemePosition(m);
  const small=matchMedia('(max-width:700px)').matches,scale=(small?1.32:1.18)/m.a;
  const points=new Map(normalized().map(p=>[p.label,p])),clusters=[];
  for(const mark of schema.querySelectorAll('.mapmark')){
@@ -370,7 +407,7 @@ function availableHotelAreas(){
  const areas=[],points=normalized();
  const point=points.find(p=>p.label===activeMapLabel)||(!activeMapLabel&&points.length===1?points[0]:null);
  const mapCenter=select.dataset.active==='google'&&googleMap?.getCenter();
- const focus=mapCenter&&{lat:mapCenter.lat(),lng:mapCenter.lng(),zoom:googleMap.getZoom()};
+ const scheme=schemeSearch(),focus=scheme?.center||(mapCenter&&{lat:mapCenter.lat(),lng:mapCenter.lng(),zoom:googleMap.getZoom()});
  const towns=window.YuraHotelTowns||[];
  let base=null;
  const googlePick=!get('google-place-panel').hidden&&routePoints.find(p=>p.key===activeRoutePoint&&p.key.startsWith('google:'));
@@ -384,9 +421,9 @@ function availableHotelAreas(){
   base=towns.find(t=>t.id===window.YuraHotelStarts?.[point.id]&&t.name!==title);
  }
  const first=areas[0]?.center;
- if(focus&&!pendingGoogleFit&&focus.zoom>=7&&(!fittedSize||points.length<all.length)&&(!first||Math.abs(first.lat-focus.lat)+Math.abs(first.lng-focus.lng)>.01)){
+ if(focus&&(scheme||(!pendingGoogleFit&&focus.zoom>=7&&(!fittedSize||points.length<all.length)))&&(!first||Math.abs(first.lat-focus.lat)+Math.abs(first.lng-focus.lng)>.01)){
   const area={key:'area',title:ht('Центр выбранной области','Map centre'),center:focus};
-  if(first&&!fittedSize&&googleMap.getBounds()?.contains({lat:first.lat,lng:first.lng})===false)areas.unshift(area);else areas.push(area);
+  if(first&&(scheme?!scheme.contains(first):!fittedSize&&googleMap.getBounds()?.contains({lat:first.lat,lng:first.lng})===false))areas.unshift(area);else areas.push(area);
  }
  function addTown(town,suggested=false){
   const name=town.group?town.name+', '+town.group:town.name;
@@ -442,7 +479,7 @@ function loadHotelDates(){
  }catch{}
 }
 let hotelOrigin='';
-function openHotelSearch(){
+function refreshHotelAreas(){
  setViewFromActive();
  const previous=hotelArea.value,priorOrigin=hotelOrigin;
  hotelPlaces=availableHotelAreas();
@@ -454,6 +491,11 @@ function openHotelSearch(){
   const group=document.createElement('optgroup');group.label=ht('Удобная отправная точка','Suggested starting point');group.append(option);return group;
  }));
  if(priorOrigin===hotelOrigin&&hotelPlaces.some(x=>x.key===previous))hotelArea.value=previous;
+ prepareHotelSearch();
+}
+document.addEventListener('ys:hotel-areas',()=>{if(get('hotelDialog').open)refreshHotelAreas()});
+function openHotelSearch(){
+ refreshHotelAreas();
  if(!hotelFields.checkin.value)loadHotelDates();
  ensureHotelRange();closeHotelCalendar();prepareHotelSearch();
  get('hotelDialog').showModal();get('hotelDialog').scrollTop=0;
@@ -502,9 +544,9 @@ function googleFallback(){
  window.YuraMapUnavailable=true;document.dispatchEvent(new CustomEvent('ys:map-unavailable'));
  if(select.value!=='google')return;
  select.value='scheme';switchLayer(true);
- message(ht('Google Maps недоступна. Выберите место на схеме.','Google Maps is unavailable. Choose a place on the overview.'));
+ message(ht('Google Карты недоступны. Выберите место на схеме.','Google Maps is unavailable. Choose a place on the overview.'));
 }
-async function initGoogle(){if(googleMap)return;if(window.YuraAuthFailed)throw Error('auth');const cfg={"enabled": true, "apiKey": "AIzaSyAG5KwxKLbS-38EQCg11jM-vSl8PVGfqtc", "quotaVerified": false, "trialApproved": true, "trialExpiresAt": "2027-01-20T00:00:00Z"};if(!cfg.enabled||Date.now()>=Date.parse(cfg.trialExpiresAt))throw Error('expired');window.gm_authFailure=()=>{window.YuraAuthFailed=true;googleMap=null;googleFallback();};if(!sdk){sdk=new Promise((resolve,reject)=>{window.yuraGoogleReady=resolve;const params=new URLSearchParams({key:cfg.apiKey,callback:'yuraGoogleReady',loading:'async',v:'weekly',language:'en'});load('https://maps.googleapis.com/maps/api/js?'+params).catch(reject);setTimeout(()=>reject(Error('timeout')),20000);});}try{await sdk;}catch(error){sdk=null;throw error;}if(googleMap)return;
+async function initGoogle(){if(googleMap)return;if(window.YuraAuthFailed)throw Error('auth');const cfg={"enabled": true, "apiKey": "AIzaSyAG5KwxKLbS-38EQCg11jM-vSl8PVGfqtc", "quotaVerified": false, "trialApproved": true, "trialExpiresAt": "2027-01-20T00:00:00Z"};if(!cfg.enabled||Date.now()>=Date.parse(cfg.trialExpiresAt))throw Error('expired');window.gm_authFailure=()=>{window.YuraAuthFailed=true;googleMap=null;googleFallback();};if(!sdk){sdk=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),9000);window.yuraGoogleReady=()=>{clearTimeout(timer);resolve()};const params=new URLSearchParams({key:cfg.apiKey,callback:'yuraGoogleReady',loading:'async',v:'weekly',language:'en'});load('https://maps.googleapis.com/maps/api/js?'+params).catch(error=>{clearTimeout(timer);reject(error)});});}try{await sdk;}catch(error){sdk=null;throw error;}if(googleMap)return;
  if(window.YuraAuthFailed)throw Error('auth');window.YuraMapUnavailable=false;
  let renderingType=google.maps.RenderingType.RASTER;
  if(typeof WebGL2RenderingContext!=='undefined'){
@@ -515,7 +557,20 @@ async function initGoogle(){if(googleMap)return;if(window.YuraAuthFailed)throw E
    if(gl){renderingType=google.maps.RenderingType.VECTOR;gl.getExtension('WEBGL_lose_context')?.loseContext();}
   }catch{}
  }
+ mapWait(false);
  googleMap=new google.maps.Map(get('google-map'),{center:regionConfig?.center||(nz?{lat:-41,lng:173}:{lat:9.7,lng:-84}),zoom:regionConfig?.zoom||(nz?5:7),mapTypeId:'roadmap',renderingType,isFractionalZoomEnabled:false,tilt:0,heading:0,tiltInteractionEnabled:false,headingInteractionEnabled:false,mapTypeControl:!regionConfig?.slug,streetViewControl:true,fullscreenControl:false,gestureHandling:'greedy',clickableIcons:true});if(Boolean(regionConfig?.slug)){const switcher=document.createElement('div');switcher.className='ys-map-style';switcher.setAttribute('role','group');switcher.setAttribute('aria-label','Map appearance');const labels=['Map','Satellite'];['roadmap','hybrid'].forEach((type,i)=>{const button=document.createElement('button');button.type='button';button.textContent=labels[i];button.setAttribute('aria-pressed',String(i===0));button.onclick=()=>googleMap.setMapTypeId(type);switcher.append(button);});googleMap.controls[google.maps.ControlPosition.TOP_LEFT].push(switcher);googleMap.addListener('maptypeid_changed',()=>{[...switcher.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(googleMap.getMapTypeId()===(i?'hybrid':'roadmap'))));});} googleMap.addListener('zoom_changed',drawGoogle);googleMap.addListener('dragstart',releaseOverview);googleMap.addListener('click',async e=>{const ticket=++googlePlaceRevision;get('google-place-panel').hidden=true;if(routePicking&&e.latLng){e.stop?.();const key=addGoogleRoutePoint(e);finishRoutePick(key);return;}if(!e.placeId)return;e.stop();const key='google:'+e.placeId;if(!routePoints.some(p=>p.key===key)){routePoints.push({key,name:'Place on Google Maps',query:e.latLng?e.latLng.lat()+','+e.latLng.lng():'place',placeId:e.placeId});document.querySelectorAll('#routeDialog .route-field select').forEach(el=>el.add(new Option('Place on Google Maps',key)));}if(routePicking){finishRoutePick(key);return;}activeRoutePoint=key;setRouteEndpoint('destination',key);get('map-route').classList.add('route-suggested');const body=get('google-place-body');get('google-place-panel').hidden=false;activeMapLabel=null;document.dispatchEvent(new CustomEvent('yura:preview-close'));body.textContent='Loading place information…';try{await google.maps.importLibrary('places');if(ticket!==googlePlaceRevision||select.value!=='google')return;const details=document.createElement('gmp-place-details'),request=document.createElement('gmp-place-details-place-request');request.place=e.placeId;details.append(request,document.createElement('gmp-place-all-content'));const fallback=()=>{body.textContent='Could not load the information. ';const a=document.createElement('a');a.textContent='Open in Google Maps ↗';a.href='https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query:'place',query_place_id:e.placeId});a.target='_blank';a.rel='noopener';body.append(a);};details.addEventListener('gmp-error',fallback);const routeLink=document.createElement('a');routeLink.className='route-link';routeLink.textContent='Directions ↗';routeLink.href=directionsURL(null,{query:e.latLng?e.latLng.lat()+','+e.latLng.lng():'place',placeId:e.placeId},'driving');routeLink.target='_blank';routeLink.rel='noopener';body.replaceChildren(routeLink,details);}catch{body.textContent='Information is temporarily unavailable.'}});
+}
+
+function mapWait(active){
+ const box=googleCanvas.querySelector('.ys-map-wait');
+ if(!active){box?.remove();googleCanvas.removeAttribute('aria-busy');return;}
+ if(box||googleMap)return;
+ const p=document.createElement('div'),b=document.createElement('button'),label=document.createElement('span');
+ p.className='ys-map-wait';label.setAttribute('role','status');
+ label.textContent=ht('Загружаем карту…','Loading map…');
+ b.type='button';b.className='quiet';b.textContent=ht('Открыть схему','Use overview');
+ b.onclick=()=>{select.value='scheme';switchLayer();select.focus({preventScroll:true})};
+ googleCanvas.setAttribute('aria-busy','true');p.append(label,b);googleCanvas.append(p);
 }
 async function switchLayer(keepMessage=false){
  setViewFromActive();
@@ -523,7 +578,7 @@ async function switchLayer(keepMessage=false){
  if(!keepMessage)message('');
  get('google-place-panel').hidden=true;++googlePlaceRevision;
  schema.toggleAttribute('hidden',mode!=='scheme');get('google-map').hidden=mode!=='google';
- frame.dataset.layer=select.dataset.active=mode;hotelButton();
+ frame.dataset.layer=select.dataset.active=mode;hotelButton();mapWait(mode==='google');
  if(mode==='scheme'){originalDraw(visible(),true);syncSchemeSelection();sizeSchemeMarkers();return;}get('map-zoom-out').disabled=false;get('map-zoom-in').disabled=false;
  try{
   await initGoogle();if(ticket!==revision)return;
@@ -569,11 +624,30 @@ function drawLocation(){if(!devicePosition)return;const {lat,lng,accuracy}=devic
  if(googleMap){googleLocationDot?.setMap(null);googleLocationCircle?.setMap(null);googleLocationCircle=new google.maps.Circle({map:googleMap,center:{lat,lng},radius:accuracy,strokeColor:'#1676df',strokeWeight:1,fillColor:'#1676df',fillOpacity:.12,clickable:false});googleLocationDot=new google.maps.Marker({map:googleMap,position:{lat,lng},title:'You are here · accuracy about '+Math.round(accuracy)+' m',zIndex:99999,icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#1676df',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});}
 }
 const locate=get('map-locate');locate.onclick=()=>{
- if(select.value==='scheme'){message('Select Google Maps to find your location.');return;}
  if(!window.isSecureContext||!navigator.geolocation){message('Location requires a secure HTTPS connection and a browser with location support.');return;}
  locate.disabled=true;locate.setAttribute('aria-busy','true');message('Finding your location… Allow access if your browser asks.');
  const finish=()=>{locate.disabled=false;locate.removeAttribute('aria-busy');};
- navigator.geolocation.getCurrentPosition(async position=>{try{const {latitude,longitude,accuracy}=position.coords;devicePosition={lat:latitude,lng:longitude,accuracy};activeMapLabel=null;document.dispatchEvent(new CustomEvent('yura:preview-close'));if(select.value!=='google'){select.value='google';await switchLayer();}drawLocation();const zoom=accuracy>1000?12:16;pendingGoogleFit=null;releaseOverview();view={lat:latitude,lng:longitude,zoom};if(select.value==='google'&&googleMap){googleMap.setCenter({lat:latitude,lng:longitude});googleMap.setZoom(zoom);}message('You are here. The circle shows the estimated accuracy: about '+Math.round(accuracy)+' m.');}catch{message('Your location could not be displayed. Please try again.');}finally{finish();}},error=>{finish();message(error.code===1?'Location access is blocked. Enable it for this website in your browser settings, then select My location again.':error.code===3?'Your location could not be found within 20 seconds. Try again outdoors.':'Location unavailable. Check your device location settings and try again.');},{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+ navigator.geolocation.getCurrentPosition(async position=>{try{const {latitude,longitude,accuracy}=position.coords;
+ const positionInRegion=schema.ysProjection?.contains(latitude,longitude);
+ if(select.value==='scheme'&&!positionInRegion){
+  message(ht('Вы за пределами этой схемы. Чтобы увидеть своё местоположение, откройте Google Карты.','You are outside this overview. Open Google Maps to see your location.'));return;
+ }
+ devicePosition={lat:latitude,lng:longitude,accuracy};activeMapLabel=null;activeMapId=null;activeRoutePoint=null;
+ syncMapDetail(visible());get('google-place-panel').hidden=true;++googlePlaceRevision;
+ get('map-route').classList.remove('route-suggested');document.dispatchEvent(new CustomEvent('yura:preview-close'));
+ const zoom=accuracy>1000?12:16;pendingGoogleFit=null;releaseOverview();
+ view={lat:latitude,lng:longitude,zoom};
+ if(select.value==='scheme'){
+  sync(false);
+  if(!focusScheme(latitude,longitude,Math.max(5,accuracy*.006))){message(ht('Не удалось показать местоположение на схеме.','Your location could not be shown on the overview.'));return;}
+ }else if(googleMap){
+  drawLocation();googleMap.setCenter({lat:latitude,lng:longitude});googleMap.setZoom(zoom);
+ }else{
+  message(ht('Карта загружается. Попробуйте ещё раз через несколько секунд.','The map is loading. Try again in a few seconds.'));return;
+ }
+ const meters=Math.max(1,Math.round(accuracy));
+ message(ht('Синяя точка — ваше местоположение. Точность около '+meters+' м.','The blue dot marks your location. Accuracy is about '+meters+' m.'));
+ }catch{message('Your location could not be displayed. Please try again.');}finally{finish();}},error=>{finish();message(error.code===1?'Location access is blocked. Enable it for this website in your browser settings, then select My location again.':error.code===3?'Your location could not be found within 20 seconds. Try again outdoors.':'Location unavailable. Check your device location settings and try again.');},{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
 };
 // Mobile navigation follows the Alps atlas: list / map / selection, folded filters, modal details.
 const mobileLayout=matchMedia('(max-width:700px)');
@@ -633,7 +707,13 @@ const originalOpen=nz?go:openMapDetail;if(nz){go=function(id){if(mobileLayout.ma
 
 
 let googleActionPending=false,pickedGoogleMarker=null;
-async function ensureGoogle(){if(googleActionPending)return false;if(select.value==='google'&&googleMap)return true;googleActionPending=true;const buttons=[get('map-route'),get('map-hotels')];buttons.forEach(b=>{b.disabled=true;b.setAttribute('aria-busy','true');});try{select.value='google';await switchLayer();return !!googleMap&&select.value==='google';}finally{googleActionPending=false;buttons.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});}}
+async function ensureGoogle(){
+ if(googleActionPending)return false;
+ if(select.value==='google'&&googleMap)return true;
+ googleActionPending=true;
+ try{select.value='google';await switchLayer();return !!googleMap&&select.value==='google';}
+ finally{googleActionPending=false;}
+}
 frame.insertAdjacentHTML('beforeend','<div id="map-pick-bar" hidden><span>Select a place or car park</span><button type="button" class="quiet" id="map-pick-cancel">Cancel</button></div>');
 const pickPanel=get('map-pick-bar'),pickCancel=get('map-pick-cancel'),zoomControls=[get('map-zoom-in'),get('map-zoom-out')];
  const zoomAnchors=zoomControls.map(control=>{const anchor=document.createComment('');control.before(anchor);return anchor});
@@ -958,7 +1038,7 @@ mobilePane('map');
 await new Promise(resolve=>requestAnimationFrame(resolve));
 pendingGoogleFit=null;releaseOverview();const center={lat:point.lat,lng:point.lon};
  if(googleMap&&select.value==='google')googleMap.moveCamera({center,zoom:11});
- else if(select.value==='scheme')setSchemeBox([...schemeBase],true);
+ else if(select.value==='scheme'&&!focusScheme(point.lat,point.lon))setSchemeBox([...schemeBase],true);
 view={...center,zoom:11};activeMapLabel=point.key;activeRoutePoint=point.key;
 setRouteEndpoint('destination',point.key);get('map-route').classList.add('route-suggested');
 sync(false);if(!mobileLayout.matches){originalOpen(nz?String(p.id):Number(p.id));const card=get('mapDetailBody').querySelector('.card');if(card){card.dataset.pointKey=point.key;decorateRoutes();}}

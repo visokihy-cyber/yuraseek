@@ -1,10 +1,10 @@
-import {routeOutline} from './trip-outline.js?v=20261222-11';
-import {tripRegions} from './trip-regions.js?v=20261222-11';
-import {enhanceCatalogue} from './trip-catalog.js?v=20261222-11';
-import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-11';
-import {collectionTemplate} from './trip-collection-view.js?v=20261222-11';
-import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-11';
-import {installMobileTrip} from './phone-trip.js?v=20261222-11';
+import {routeOutline} from './trip-outline.js?v=20261222-12';
+import {tripRegions} from './trip-regions.js?v=20261222-12';
+import {enhanceCatalogue} from './trip-catalog.js?v=20261222-12';
+import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-12';
+import {collectionTemplate} from './trip-collection-view.js?v=20261222-12';
+import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-12';
+import {installMobileTrip} from './phone-trip.js?v=20261222-12';
 const region=window.YS_REGION;
 if(region?.places?.length)init();
 function init(){
@@ -72,7 +72,12 @@ function init(){
  function sync(){suggestStart();launch.textContent=t('Моя поездка · ','My trip · ')+count(read().length);const mobile=document.querySelector('#country-mobile-nav [data-pane=selected]');if(mobile)mobile.textContent=t('Моя поездка · ','My trip · ')+read().length;const signature=read().sort().join('|');if(signature!==previous){previous=signature;if(dialog.open)update();}}
  function touched(){if(read().length)try{localStorage.setItem('ys-recent:'+region.storageKey,String(Date.now()));}catch{}}
  dialog.addEventListener('ys:restore',()=>open(true));
- function open(restoring=false){if(read().length)document.dispatchEvent(new CustomEvent('ys:map-needed'));if(restoring!==true)track('open_trip');if(matchMedia('(max-width:700px)').matches)touched();lastTrigger=document.activeElement;dialog.showModal();dialog.scrollTop=0;q('.collection-list-panel').scrollTop=0;document.body.style.overflow='hidden';toast.hidden=true;q('.collection-undo').hidden=true;update();}
+ dialog.addEventListener('ys:restore-stops',event=>{
+  if(!dialog.open)return;
+  const points=routePins().filter(p=>event.detail.includes(p.endpoint||String(p.place.id)));
+  if(points.length)window.YuraMapPins?.chooseStops(points,selectRoutePin);
+ });
+ function open(restoring=false){if(read().length)document.dispatchEvent(new CustomEvent('ys:map-needed'));if(restoring!==true)track('open_trip');if(matchMedia('(max-width:700px)').matches)touched();lastTrigger=document.activeElement;dialog.showModal();dialog.scrollTop=0;q('.collection-list-panel').scrollTop=0;document.body.style.overflow='hidden';toast.hidden=true;q('.collection-undo').hidden=true;update(restoring===true);}
  function browsePlaces(){
   lastTrigger=null;
   dialog.close();
@@ -108,7 +113,7 @@ function init(){
   update();
   if(focus)q('select[data-entry-for="'+focus+'"]')?.focus({preventScroll:true});
  });
- function update(){
+ function update(restoring=false){
   suggestStart();
   status('');request++;busy=false;road=null;timing=null;const stops=read().map(tripItem);
   ordered=direct ? (stops.length>2?[stops[0],...orderPlaces(stops.slice(1,-1),stops[0],stops.at(-1)),stops.at(-1)]:stops) : orderPlaces(stops,town('start'),town('end'));
@@ -116,7 +121,7 @@ function init(){
   const groups=groupRoadStops(ordered,access,Array.isArray(state.manual));
   roadCount=groups.length;
   ordered=groups.flat();
-  routeNote=direct&&ordered.length<2?'':t('Пунктир показывает предварительный порядок остановок.','Dashes show the provisional order of stops.');for(const f of ['start','end']){const field=q('[data-town='+f+']');if(!field.options.length)field.innerHTML=townOptions;q('[data-town='+f+']').value=state[f];}q('[data-round]').checked=state.round;busy=roadCount>(direct?1:0)&&!window.YuraMapUnavailable&&roadCount<=25;if(busy)optimize(request,groups);else renderList();
+  routeNote=direct&&ordered.length<2?'':t('Пунктир показывает предварительный порядок остановок.','Dashes show the provisional order of stops.');for(const f of ['start','end']){const field=q('[data-town='+f+']');if(!field.options.length)field.innerHTML=townOptions;q('[data-town='+f+']').value=state[f];}q('[data-round]').checked=state.round;busy=roadCount>(direct?1:0)&&!window.YuraMapUnavailable&&roadCount<=25;if(busy)optimize(request,groups,restoring);else renderList();
   drawMap();
  }
  function driveLeg(i){
@@ -231,7 +236,7 @@ function init(){
   }
  }
  q('.collection-route-note').textContent=routeNote;}
- async function optimize(ticket,groups){
+ async function optimize(ticket,groups,restoring){
   const intermediate=direct?groups.slice(1,-1):groups;
   const manual=Array.isArray(state.manual),reorder=!manual&&intermediate.length>1;
   routeNote=reorder?t('Подбираем порядок с учётом дорог…','Finding an order using roads…'):t('Рассчитываем маршрут…','Calculating the route…');
@@ -274,7 +279,7 @@ function init(){
     timing.legs=sorted.flatMap((group,i)=>group.map((_,k)=>k?null:legs[i]));
     if(!direct)timing.legs.push(legs[sorted.length]);
    }
-   track('route_ready');
+   if(!restoring)track('route_ready');
    routeNote=(manual?t('Ваш порядок. ','Your order. '):'')+t('Линия показывает путь на машине. Метки указывают на сами достопримечательности.','The line follows the roads to the access points. Pins mark the places you’ll visit.');
   }catch{
    if(!active())return;
@@ -304,11 +309,10 @@ function init(){
      confirmation.showModal();
    }else{window.YuraAccess?.reset();state=newTrip();save();}
  }
- const restoreTrip=history.state?.ysPhoneSheet===dialog.id;
  const earlyTap=mobile?.getAttribute('aria-pressed')==='true';
- if((location.hash==='#trip' || restoreTrip || earlyTap) && matchMedia('(max-width:700px)').matches){
+ if(!history.state?.ysPhoneSheet && (location.hash==='#trip' || earlyTap) && matchMedia('(max-width:700px)').matches){
    history.replaceState(history.state,'',location.pathname+location.search+'#choose');
    if(earlyTap)document.querySelector('#country-mobile-nav [data-pane=list]')?.click();
-   if(earlyTap || restoreTrip || read().length)open();else document.getElementById('choose').scrollIntoView();
+   if(earlyTap || read().length)open();else document.getElementById('choose').scrollIntoView();
  }
 }

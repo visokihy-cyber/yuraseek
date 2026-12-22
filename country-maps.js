@@ -257,13 +257,26 @@ const nearby=get('trip-nearby')||document.createElement('dialog');
 function nearbyPhoto(button,original){
  const override=window.YS_CONTENT?.countries?.[regionConfig.slug]?.[original?.id];
  const file=override?.src||original?.photo;
- if(!file)return;
+ if(!file&&!original)return;
  const image=document.createElement('img');
- image.src=/pending|placeholder/.test(file)?placeLocator(original):new URL(file.replace(/-(?:960|1600)\.webp$/,'-480.webp'),location.origin+'/').href;
+ image.src=!file||/pending|placeholder/.test(file)?placeLocator(original):new URL(file.replace(/-(?:960|1600)\.webp$/,'-480.webp'),location.origin+'/').href;
  image.style.objectPosition=(override?.focusX??original?.photoFocusX??50)+'% '+(override?.focusY??original?.photoFocusY??50)+'%';
  image.decoding='async';image.alt='';image.loading='lazy';button.append(image);
 }
+let nearbyList;
+nearby.addEventListener('ys:capture',event=>{event.detail.list=nearbyList});
+nearby.addEventListener('ys:restore',({detail})=>{
+ const list=detail.list;
+ if(!list)return;
+ if(list.stops){
+  get('ys-collection')?.dispatchEvent(new CustomEvent('ys:restore-stops',{detail:list.stops}));
+ }else if(list.places){
+  const points=normalized(all).filter(p=>list.places.includes(p.label));
+  if(points.length)nearbyPlaces({points});
+ }
+});
 function nearbyStops(points,select){
+ nearbyList={stops:points.map(p=>p.endpoint||String(p.place.id))};
  nearbyHeader(ht('Точки маршрута','Route stops'));
  for(const item of points.slice().sort((a,b)=>a.order-b.order)){
   const box=document.createElement('div'),b=document.createElement('button'),name=document.createElement('span'),meta=document.createElement('small');
@@ -282,6 +295,7 @@ function nearbyStops(points,select){
  nearby.showModal();nearby.scrollTop=0;
 }
 function nearbyPlaces(group){
+ nearbyList={places:group.points.map(p=>p.label)};
  const dlg=nearby;
  nearbyHeader(ht('Выберите место','Choose a place'));
  const byPlace=new Map();
@@ -355,7 +369,7 @@ let hotelDatePart='start',hotelCalendarMonth=new Date();
 const hotelDateLabel=value=>new Date(value+'T12:00:00').toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});
 function refreshHotelDateFields(){get('hotelStartButton').textContent=hotelDateLabel(get('hotelCheckin').value);get('hotelEndButton').textContent=hotelDateLabel(get('hotelCheckout').value);}
 function closeHotelCalendar(){get('hotelCalendar').hidden=true;for(const id of ['hotelStartButton','hotelEndButton'])get(id).setAttribute('aria-expanded','false');}
-function renderHotelCalendar(){const month=hotelCalendarMonth,y=month.getFullYear(),m=month.getMonth(),today=hotelToday(),start=get('hotelCheckin').value,end=get('hotelCheckout').value;get('hotelCalendarMonth').textContent=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});get('hotelCalendarHint').textContent=hotelDatePart==='start'?'Выберите дату заезда':'Теперь выберите дату выезда';const minimumMonth=(hotelDatePart==='end'?get('hotelCheckout').min:today).slice(0,7);get('hotelPrevMonth').disabled=hotelDay(new Date(y,m,1)).slice(0,7)<=minimumMonth;const offset=(new Date(y,m,1).getDay()+6)%7;let html='<span></span>'.repeat(offset);for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const date=new Date(y,m,d),value=hotelDay(date),disabled=value<today||(hotelDatePart==='end'&&value<=start),selected=value===start||value===end;html+='<button type="button" data-hotel-day="'+value+'" aria-label="'+date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+'" aria-pressed="'+selected+'" class="'+(selected?'endpoint ':value>start&&value<end?'in-range ':'')+'" '+(disabled?'disabled':'')+'>'+d+'</button>';}get('hotelCalendarDays').innerHTML=html;get('hotelCalendarMonth').setAttribute('aria-live','polite');const days=get('hotelCalendarDays'),tab=days.querySelector('button.endpoint:not(:disabled)')||days.querySelector('button:not(:disabled)');for(const day of days.querySelectorAll('button'))day.tabIndex=day===tab?0:-1;revealDates();for(const [id,part] of [['hotelStartButton','start'],['hotelEndButton','end']])get(id).setAttribute('aria-expanded',String(hotelDatePart===part));}
+function renderHotelCalendar(){const month=hotelCalendarMonth,y=month.getFullYear(),m=month.getMonth(),today=hotelToday(),start=get('hotelCheckin').value,end=get('hotelCheckout').value;get('hotelCalendarMonth').textContent=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});get('hotelCalendarHint').textContent=hotelDatePart==='start'?'Выберите дату заезда':'Теперь выберите дату выезда';const minimumMonth=(hotelDatePart==='end'?get('hotelCheckout').min:today).slice(0,7);get('hotelPrevMonth').disabled=hotelDay(new Date(y,m,1)).slice(0,7)<=minimumMonth;const offset=(new Date(y,m,1).getDay()+6)%7;let html='<span></span>'.repeat(offset);for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const date=new Date(y,m,d),value=hotelDay(date),disabled=value<today||(hotelDatePart==='end'&&value<=start),selected=value===start||value===end;html+='<button type="button" data-hotel-day="'+value+'" aria-label="'+date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})+'" aria-pressed="'+selected+'" class="'+(selected?'endpoint ':value>start&&value<end?'in-range ':'')+'" '+(disabled?'disabled':'')+'>'+d+'</button>';}get('hotelCalendarDays').innerHTML=html;get('hotelCalendarMonth').setAttribute('aria-live','polite');const days=get('hotelCalendarDays'),tab=days.querySelector('button.endpoint:not(:disabled)')||days.querySelector('button:not(:disabled)');for(const day of days.querySelectorAll('button'))day.tabIndex=day===tab?0:-1;revealDates();for(const [id,part] of [['hotelStartButton','start'],['hotelEndButton','end']])get(id).setAttribute('aria-expanded',String(hotelDatePart===part));changedSheet();}
 function revealDates(){
  const calendar=get('hotelCalendar'),dialog=get('hotelDialog');
  if(calendar.hidden||!dialog.open)return;
@@ -400,11 +414,32 @@ get('hotelDialog').addEventListener('keydown',e=>{if(e.key==='Escape'&&!get('hot
 get('hotelDialog').addEventListener('cancel',e=>{if(!get('hotelCalendar').hidden){e.preventDefault();dismissHotelCalendar();}});
 get('hotelCalendar').addEventListener('ys:dismiss',dismissHotelCalendar);
 get('hotelDialog').addEventListener('close',()=>{if(!get('hotelDialog').open)closeHotelCalendar()});
-get('hotelDialog').addEventListener('ys:restore',()=>openHotelSearch(true));
-get('hotelCalendar').addEventListener('ys:restore',()=>{if(get('hotelDialog').open)openHotelCalendar(hotelDatePart)});
+get('hotelDialog').addEventListener('ys:capture',({detail})=>{
+ const area=hotelContext();if(!area)return;
+ detail.key=area.key;
+ if(['area','google'].includes(area.key))detail.center={lat:area.center.lat,lng:area.center.lng};
+ for(const k of ['checkin','checkout','group_adults','no_rooms'])detail[k]=hotelFields[k].value;
+ detail.ages=hotelAges();
+});
+get('hotelDialog').addEventListener('ys:restore',({detail})=>openHotelSearch(detail));
+get('hotelCalendar').addEventListener('ys:capture',({detail})=>{
+ detail.part=hotelDatePart;detail.month=hotelDay(hotelCalendarMonth);
+});
+get('hotelCalendar').addEventListener('ys:restore',({detail})=>{
+ if(!get('hotelDialog').open)return;
+ openHotelCalendar(detail.part==='end'?'end':'start');
+ const minimum=hotelDatePart==='end'?get('hotelCheckout').min:hotelToday();
+ if(/^\d{4}-\d{2}-01$/.test(detail.month)&&detail.month.slice(0,7)>=minimum.slice(0,7)&&detail.month!==hotelDay(hotelCalendarMonth)){
+  hotelCalendarMonth=new Date(detail.month+'T12:00:00');
+  renderHotelCalendar();focusHotelDay(detail.month);
+ }
+});
 get('hotelDialog').addEventListener('click',e=>{if(!e.target.closest('#hotelCalendar,.hotel-dates')&&!e.target.matches('[data-hotel-day]'))closeHotelCalendar()});
 const hotelEn=document.documentElement.lang==='en',ht=(ru,en)=>hotelEn?en:ru;
 const hotelForm=get('hotelSearch'),hotelFields=hotelForm.elements;
+function changedSheet(){document.dispatchEvent(new Event('ys:sheet-change'))}
+hotelForm.addEventListener('input',changedSheet);
+hotelForm.addEventListener('change',changedSheet);
 const hotelArea=document.createElement('select'),areaLabel=document.createElement('label');
 hotelArea.id='hotelArea';areaLabel.className='hotel-area';areaLabel.append(ht('Где искать','Where to stay'),hotelArea);
 hotelForm.querySelector('.hotel-head + p').replaceWith(areaLabel);
@@ -505,9 +540,38 @@ function refreshHotelAreas(){
  prepareHotelSearch();
 }
 document.addEventListener('ys:hotel-areas',()=>{if(get('hotelDialog').open)refreshHotelAreas()});
-function openHotelSearch(restoring=false){
+function restoreHotelArea(stay){
+ if(!stay.key)return;
+ let choice=hotelPlaces.find(a=>a.key===stay.key);
+ const point=normalized(all).find(p=>stay.key==='point:'+p.label);
+ if(!choice&&point){
+  const original=all.find(p=>String(p.id)===String(point.id));
+  choice={key:stay.key,title:original?.shortName||point.name,center:{lat:point.lat,lng:point.lon}};
+ }
+ const p=stay.center;
+ if(['area','google'].includes(stay.key)&&Number.isFinite(p?.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p?.lng)&&Math.abs(p.lng)<=180){
+  if(choice)choice.center=p;
+  else choice={key:stay.key,title:stay.key==='area'?ht('Центр выбранной области','Map centre'):ht('Точка на Google Картах','Selected Google Maps location'),center:p};
+ }
+ if(choice){
+  if(!hotelPlaces.includes(choice)){
+   hotelPlaces.unshift(choice);
+   hotelArea.prepend(new Option(choice.title,choice.key));
+  }
+  hotelArea.value=choice.key;
+ }
+ if(stay.checkin>=hotelToday()&&stay.checkout>stay.checkin){
+  for(const k of ['checkin','checkout'])hotelFields[k].value=stay[k];
+ }
+ for(const k of ['group_adults','no_rooms'])if(stay[k]!=null)hotelFields[k].value=stay[k];
+ if(Array.isArray(stay.ages)&&stay.ages.length<=4){
+  hotelFields.group_children.value=String(stay.ages.length);renderChildAges(stay.ages);
+ }
+}
+function openHotelSearch(restoring=null){
  refreshHotelAreas();
- if(!hotelFields.checkin.value)loadHotelDates();
+ if(restoring?.key)restoreHotelArea(restoring);
+ else if(!hotelFields.checkin.value)loadHotelDates();
  ensureHotelRange();closeHotelCalendar();prepareHotelSearch();
  get('hotelDialog').showModal();get('hotelDialog').scrollTop=0;
  if(!restoring)hotelEvent('hotel_search');
@@ -607,7 +671,28 @@ const photoViewer=get('ys-photo-viewer');
 const photoStage=photoViewer.querySelector('.ys-photo-stage');
 const photoCredit=photoViewer.querySelector('.ys-photo-credit');
 let lastPhotoButton;
-photoViewer.addEventListener('ys:restore',()=>{if(lastPhotoButton?.isConnected)viewFullPhoto(lastPhotoButton)});
+get('placeDialog').addEventListener('ys:capture',event=>{
+ const card=get('placeDialogBody').querySelector('.card');
+ if(!card)return;
+ event.detail.id=card.dataset.placeId;
+ event.detail.key=card.dataset.pointKey;
+ event.detail.onMap=activeMapLabel===event.detail.key;
+});
+get('placeDialog').addEventListener('ys:restore',({detail})=>{
+ const point=routePoints.find(p=>String(p.id)===detail.id&&p.key===detail.key)||homePoint(detail.id);
+ if(!point)return;
+ if(detail.onMap){
+  activeMapLabel=point.key;
+  setRouteEndpoint('destination',point.key);
+  get('map-route').classList.add('route-suggested');sync(false);
+ }
+ openPhoto(point.id,point.key);
+});
+photoViewer.addEventListener('ys:capture',event=>{event.detail.id=lastPhotoButton?.dataset.openPlace});
+photoViewer.addEventListener('ys:restore',({detail})=>{
+ const button=get('placeDialog').open?get('placeDialogBody').querySelector('.ys-photo-view'):lastPhotoButton;
+ if(button?.isConnected&&button.dataset.openPlace===detail.id)viewFullPhoto(button);
+});
 function viewFullPhoto(button){
  const card=button.closest('.card'), source=card.querySelector('.photo img');
  if(!source || photoViewer.open)return;
@@ -752,7 +837,8 @@ function resumeRoute(target){
  }
  function finishRoutePick(key){const target=routePicking;routePicking=null;endMapPick();if(target&&get('route-'+target))setRouteEndpoint(target,key);message('');resumeRoute(target);}
 pickCancel.onclick=()=>{const target=routePicking;routePicking=null;endMapPick();resumeRoute(target);};
-function addGoogleRoutePoint(e){const lat=e.latLng.lat(),lon=e.latLng.lng(),query=lat.toFixed(6)+','+lon.toFixed(6),key='google:'+(e.placeId||query);let p=routePoints.find(p=>p.key===key);if(!p){p={key,name:'Точка на карте · '+lat.toFixed(4)+', '+lon.toFixed(4),query,placeId:e.placeId};routePoints.push(p);document.querySelectorAll('#routeDialog .route-field select').forEach(el=>el.add(new Option(p.name,key)));}pickedGoogleMarker?.setMap(null);pickedGoogleMarker=new google.maps.Marker({map:googleMap,position:{lat,lng:lon},title:p.name,zIndex:100000});return key;}
+function registerMapPoint(lat,lon,placeId){const query=lat.toFixed(6)+','+lon.toFixed(6),key='google:'+(placeId||query);let p=routePoints.find(p=>p.key===key);if(!p){p={key,name:'Точка на карте · '+lat.toFixed(4)+', '+lon.toFixed(4),query,placeId};routePoints.push(p);document.querySelectorAll('#routeDialog .route-field select').forEach(el=>el.add(new Option(p.name,key)));}return key;}
+function addGoogleRoutePoint(e){const lat=e.latLng.lat(),lon=e.latLng.lng(),key=registerMapPoint(lat,lon,e.placeId),p=routePoints.find(p=>p.key===key);pickedGoogleMarker?.setMap(null);pickedGoogleMarker=new google.maps.Marker({map:googleMap,position:{lat,lng:lon},title:p.name,zIndex:100000});return key;}
 
 let routePicking=null,activeRoutePoint=null;
 const routePoints=all.flatMap(p=>[{key:String(p.id),id:p.id,name:p.name,lat:p.lat,lon:p.lon},...(p.extra||[]).map((e,i)=>({key:p.id+String.fromCharCode(97+i),id:p.id,name:e.name,lat:e.lat,lon:e.lon}))]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
@@ -911,8 +997,34 @@ const routeDialog=get('routeDialog'),swap=get('route-swap'),routeAdd=get('route-
  }
  function setRouteEndpoint(which,key){get('route-'+which).value=key;updateRoute();}
 let stopSerial=0;
-function updateRoute(){updateRouteControls();const origin=routePoints.find(p=>p.key===get('route-origin').value),destination=routePoints.find(p=>p.key===get('route-destination').value),fields=[...document.querySelectorAll('#route-stops select')],stops=fields.map(el=>routePoints.find(p=>p.key===el.value)),link=get('route-launch'),mode=get('route-mode').value;const limit=routeLimit();routeAdd.disabled=fields.length>=limit||mode==='transit';routeAdd.title=mode==='transit'?ht('Остановки доступны для пешего и автомобильного маршрутов','Add stops when walking or driving'):fields.length>=limit?ht('Максимум остановок для Google Maps — ','Maximum number of stops for Google Maps: ')+limit:ht('Добавить промежуточную остановку','Add a stop before the destination');const complete=stops.every(Boolean),sequence=[origin,...stops,destination].filter(Boolean),repeated=sequence.some((p,i)=>i&&p.key===sequence[i-1].key),sameAccess=sequence.some((p,i)=>{if(!i)return false;const a=roadAccess(p,mode),b=roadAccess(sequence[i-1],mode);return a&&b&&((a.placeId&&a.placeId===b.placeId)||(a.query&&a.query===b.query));}),url=destination&&complete?directionsURL(origin,destination,mode,stops):'',valid=!!url&&url.length<=2048&&fields.length<=limit&&!repeated&&!sameAccess&&!(mode==='transit'&&stops.length);if(valid){link.href=url;link.removeAttribute('aria-disabled');link.tabIndex=0;}else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.tabIndex=-1;}get('route-summary').textContent=fields.length>limit?ht('В мобильном браузере Google Maps поддерживает до трёх промежуточных остановок. Удалите лишние.','Google Maps accepts up to three stops in a mobile browser. Remove extra stops to continue.'):url.length>2048?ht('Ссылка слишком длинная для Google Maps. Сократите маршрут.','The link is too long for Google Maps. Remove a stop to shorten it.'):mode==='transit'&&stops.length?'С промежуточными остановками можно проложить маршрут на машине или пешком.':!complete?'Выберите промежуточные точки.':repeated?'Соседние точки совпадают.':sameAccess?'У соседних мест одна точка подъезда. Оставьте её в маршруте один раз.':!destination?'Выберите пункт назначения.':!url?'Для отмеченных мест сначала выберите подтверждённую точку подъезда на Google-карте.':'';get('route-summary').hidden=!get('route-summary').textContent;document.querySelectorAll('#routeDialog .route-point-row').forEach(row=>{let note=row.querySelector('.route-access-note');if(!note){note=document.createElement('p');note.className='route-access-note muted';row.append(note);}const p=routePoints.find(p=>p.key===row.querySelector('select').value);note.textContent=roadAccessNote([p],mode);note.hidden=!note.textContent;let choices=row.querySelector('.route-access-choices');choices?.remove();const alternatives=routeAccess[p?.key]?.alternatives;if(alternatives?.length){choices=document.createElement('div');choices.className='route-access-choices';alternatives.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.textContent=a.option;b.setAttribute('aria-pressed',String((accessChoices[p.key]||0)===i));b.onclick=()=>{persistAccess(p.id,p.key,i);row.querySelector('.route-access-choices [aria-pressed=true]')?.focus({preventScroll:true});};choices.append(b);});row.append(choices);}});}
-get('route-add').onclick=()=>{if(routeAdd.disabled)return;const id='stop-'+(++stopSerial),row=document.createElement('div');row.className='route-stop route-point-row';row.innerHTML=`<label for="route-${id}">Через</label><div class="route-field"><button class="quiet route-drag" type="button" aria-label="Переместить промежуточную точку" title="Перетащить точку">⠿</button><select id="route-${id}"><option value="">Выберите место</option>${routePoints.map(p=>`<option value="${esc(p.key)}">${esc(p.id?p.key+" · "+p.name:p.name)}</option>`).join('')}</select><button class="quiet" type="button" data-route-pick="${id}">На карте</button><button class="quiet" type="button" data-remove-stop aria-label="Удалить точку">×</button></div>`;get('route-stops').append(row);row.querySelector('select').value='';row.querySelector('select').onchange=updateRoute;row.querySelector('[data-remove-stop]').onclick=()=>{const next=row.nextElementSibling?.querySelector('select')||get('route-destination');row.remove();updateRoute();next.focus();};updateRoute();row.querySelector('select').focus();};
+function updateRoute(){updateRouteControls();const origin=routePoints.find(p=>p.key===get('route-origin').value),destination=routePoints.find(p=>p.key===get('route-destination').value),fields=[...document.querySelectorAll('#route-stops select')],stops=fields.map(el=>routePoints.find(p=>p.key===el.value)),link=get('route-launch'),mode=get('route-mode').value;const limit=routeLimit();routeAdd.disabled=fields.length>=limit||mode==='transit';routeAdd.title=mode==='transit'?ht('Остановки доступны для пешего и автомобильного маршрутов','Add stops when walking or driving'):fields.length>=limit?ht('Максимум остановок для Google Maps — ','Maximum number of stops for Google Maps: ')+limit:ht('Добавить промежуточную остановку','Add a stop before the destination');const complete=stops.every(Boolean),sequence=[origin,...stops,destination].filter(Boolean),repeated=sequence.some((p,i)=>i&&p.key===sequence[i-1].key),sameAccess=sequence.some((p,i)=>{if(!i)return false;const a=roadAccess(p,mode),b=roadAccess(sequence[i-1],mode);return a&&b&&((a.placeId&&a.placeId===b.placeId)||(a.query&&a.query===b.query));}),url=destination&&complete?directionsURL(origin,destination,mode,stops):'',valid=!!url&&url.length<=2048&&fields.length<=limit&&!repeated&&!sameAccess&&!(mode==='transit'&&stops.length);if(valid){link.href=url;link.removeAttribute('aria-disabled');link.tabIndex=0;}else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.tabIndex=-1;}get('route-summary').textContent=fields.length>limit?ht('В мобильном браузере Google Maps поддерживает до трёх промежуточных остановок. Удалите лишние.','Google Maps accepts up to three stops in a mobile browser. Remove extra stops to continue.'):url.length>2048?ht('Ссылка слишком длинная для Google Maps. Сократите маршрут.','The link is too long for Google Maps. Remove a stop to shorten it.'):mode==='transit'&&stops.length?'С промежуточными остановками можно проложить маршрут на машине или пешком.':!complete?'Выберите промежуточные точки.':repeated?'Соседние точки совпадают.':sameAccess?'У соседних мест одна точка подъезда. Оставьте её в маршруте один раз.':!destination?'Выберите пункт назначения.':!url?'Для отмеченных мест сначала выберите подтверждённую точку подъезда на Google-карте.':'';get('route-summary').hidden=!get('route-summary').textContent;document.querySelectorAll('#routeDialog .route-point-row').forEach(row=>{let note=row.querySelector('.route-access-note');if(!note){note=document.createElement('p');note.className='route-access-note muted';row.append(note);}const p=routePoints.find(p=>p.key===row.querySelector('select').value);note.textContent=roadAccessNote([p],mode);note.hidden=!note.textContent;let choices=row.querySelector('.route-access-choices');choices?.remove();const alternatives=routeAccess[p?.key]?.alternatives;if(alternatives?.length){choices=document.createElement('div');choices.className='route-access-choices';alternatives.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.textContent=a.option;b.setAttribute('aria-pressed',String((accessChoices[p.key]||0)===i));b.onclick=()=>{persistAccess(p.id,p.key,i);row.querySelector('.route-access-choices [aria-pressed=true]')?.focus({preventScroll:true});};choices.append(b);});row.append(choices);}});if(routeDialog.open)changedSheet();}
+function addStop(interactive=true){const id='stop-'+(++stopSerial),row=document.createElement('div');row.className='route-stop route-point-row';row.innerHTML=`<label for="route-${id}">Через</label><div class="route-field"><button class="quiet route-drag" type="button" aria-label="Переместить промежуточную точку" title="Перетащить точку">⠿</button><select id="route-${id}"><option value="">Выберите место</option>${routePoints.map(p=>`<option value="${esc(p.key)}">${esc(p.id?p.key+" · "+p.name:p.name)}</option>`).join('')}</select><button class="quiet" type="button" data-route-pick="${id}">На карте</button><button class="quiet" type="button" data-remove-stop aria-label="Удалить точку">×</button></div>`;get('route-stops').append(row);row.querySelector('select').value='';row.querySelector('select').onchange=updateRoute;row.querySelector('[data-remove-stop]').onclick=()=>{const next=row.nextElementSibling?.querySelector('select')||get('route-destination');row.remove();updateRoute();next.focus();};if(interactive){updateRoute();row.querySelector('select').focus()}}
+get('route-add').onclick=()=>{if(!routeAdd.disabled)addStop()};
+routeDialog.addEventListener('ys:capture',({detail})=>{
+ detail.mode=get('route-mode').value;
+ detail.points=routeRows().map(row=>{
+  const key=row.querySelector('select').value;
+  if(!key.startsWith('google:'))return key;
+  const point=routePoints.find(p=>p.key===key);
+  return point?{query:point.query,placeId:point.placeId}:'';
+ });
+});
+routeDialog.addEventListener('ys:restore',({detail})=>{
+ if(Array.isArray(detail.points)&&detail.points.length>=2&&detail.points.length<=11){
+  const keys=detail.points.map(point=>{
+   if(typeof point==='string')return point;
+   if(!point||!/^[-\d.]+,[-\d.]+$/.test(point.query))return '';
+   const [lat,lon]=point.query.split(',').map(Number);
+   return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?registerMapPoint(lat,lon,point.placeId):'';
+  });
+  const mode=get('route-mode');
+  mode.value='driving';get('route-stops').replaceChildren();updateRoute();
+  for(let i=2;i<keys.length;i++)addStop(false);
+  routeRows().forEach((row,i)=>row.querySelector('select').value=keys[i]);
+  if([...mode.options].some(o=>o.value===detail.mode))mode.value=detail.mode;
+ }
+ routePicking=null;endMapPick();updateRoute();routeDialog.showModal();routeDialog.scrollTop=0;
+});
 function moveRoutePoint(from,to){const fields=[...document.querySelectorAll('#routeDialog .route-point-row select')];if(from===to||from<0||to<0||to>=fields.length||(!fields[0].value&&(from===0||to===0)))return;const values=fields.map(el=>el.value);values.splice(to,0,values.splice(from,1)[0]);fields.forEach((el,i)=>el.value=values[i]);updateRoute();fields[to].closest('.route-point-row').querySelector('.route-drag').focus();}
 let routeDrag=null,ignoreRouteClick=false;
  routeDialog.addEventListener('click',e=>{
@@ -1035,6 +1147,7 @@ document.addEventListener('ys:access',e=>{
   }
  }
  if(get('routeDialog').open)updateRoute();
+ if(get('placeDialog').open)changedSheet();
 });
 const routeObserver=new MutationObserver(decorateRoutes);['mapDetailBody','placeDialogBody'].forEach(id=>routeObserver.observe(get(id),{childList:true,subtree:true}));decorateRoutes();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-route-from],[data-route-to]');if(!b)return;const which=b.dataset.routeFrom?'origin':'destination',key=b.dataset.routeFrom||b.dataset.routeTo;setRouteEndpoint(which,key);if(get('placeDialog').open)get('placeDialog').close();get('routeDialog').showModal();});

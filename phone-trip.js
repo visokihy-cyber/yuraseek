@@ -281,7 +281,7 @@ function supportBack(trip,phone) {
   const get=id=>document.getElementById(id);
   const dialogs=[trip,...['trip-nearby','placeDialog','hotelDialog','routeDialog','collection-confirm','ys-photo-viewer','copyDialog'].map(get)].filter(Boolean);
   const calendar=get('hotelCalendar'),hotel=get('hotelDialog');
-  const key='ysPhoneSheet',chain='ysPhoneSheets';
+  const key='ysPhoneSheet',chain='ysPhoneSheets',data='ysSheetData';
   const visible=()=>{
     const stack=dialogs.filter(d=>d.open);
     if(hotel?.open&&calendar&&!calendar.hidden)stack.push(calendar);
@@ -289,9 +289,25 @@ function supportBack(trip,phone) {
   };
   const dismiss=d=>d===calendar?d.dispatchEvent(new Event('ys:dismiss')):d.close();
   const saved=()=>history.state?.[key]?(history.state[chain]||[history.state[key]]):[];
-  let pending=false;
+  // Keep the identity and inputs of each open view in this history entry.
+  // Never reuse the previous card's markup after a reload or a forward step.
+  function state(ids){
+    const details={};
+    for(const id of ids){
+      const detail={};
+      get(id)?.dispatchEvent(new CustomEvent('ys:capture',{detail}));
+      if(Object.keys(detail).length)details[id]=detail;
+    }
+    return {...history.state,[key]:ids.at(-1),[chain]:ids,[data]:details};
+  }
+  let pending=false,restoring=false;
+  function refresh(){
+    if(pending||restoring||!history.state?.[key])return;
+    const ids=saved(),stack=visible();
+    if(ids.length===stack.length&&ids.every((id,i)=>stack[i].id===id))history.replaceState(state(ids),'');
+  }
   function watch(){
-    if(pending||(!phone.matches&&!history.state?.[key]))return;
+    if(pending||restoring||(!phone.matches&&!history.state?.[key]))return;
     const before=saved(),after=visible().map(d=>d.id);
     // Closing a child returns to its parent. Closing both skips the child.
     if(before.length>after.length){
@@ -299,8 +315,6 @@ function supportBack(trip,phone) {
       history.go(after.length-before.length);
       return;
     }
-    const state=ids=>({...history.state,[key]:ids.at(-1),[chain]:ids});
-    // A group of markers may open a place or a route in the same gesture.
     if(before.length&&before.some((id,i)=>id!==after[i])){
       history.replaceState(state(after.slice(0,before.length)),'');
     }
@@ -311,30 +325,44 @@ function supportBack(trip,phone) {
   function onPop(){
     if(pending){
       pending=false;
-      watch();
+      watch();refresh();
       return;
     }
-    const open=visible(),ids=saved();
+    const open=visible(),ids=saved(),details=history.state?.[data]||{};
     let common=0;
     while(common<open.length&&ids[common]===open[common].id)common++;
-    for(const node of open.slice(common).reverse())dismiss(node);
-    // Forward reopens the existing view without recording another search or trip.
-    for(const id of ids.slice(common)){
-      const node=get(id);
-      if(!node)break;
-      if(node===calendar||node===hotel||node===trip||id==='ys-photo-viewer'){
-        node.dispatchEvent(new Event('ys:restore'));
-      }else if(dialogs.includes(node)&&!node.open&&node.childElementCount){
-        node.showModal();
+    restoring=true;
+    try{
+      for(const node of open.slice(common).reverse())dismiss(node);
+      for(const id of ids.slice(common)){
+        const node=get(id);
+        if(!node||!(node===calendar||dialogs.includes(node)))break;
+        if(id==='collection-confirm'){
+          // Destructive actions always require a fresh, explicit confirmation.
+          if(!trip.open||trip.classList.contains('trip-empty'))break;
+          node.showModal();
+        }else if(id==='copyDialog'){
+          if(!get('copyText')?.value)break;
+          node.showModal();
+        }else{
+          node.dispatchEvent(new CustomEvent('ys:restore',{detail:details[id]||{}}));
+        }
+        if(node===calendar?calendar.hidden:!node.open)break;
       }
+    }finally{
+      restoring=false;
     }
+    const now=visible().map(d=>d.id);
+    if(now.length!==ids.length)history.replaceState(state(now),'');
+    else if(ids.length&&common)refresh();
   }
   const observer=new MutationObserver(watch);
   for(const d of dialogs)observer.observe(d,{attributes:true,attributeFilter:['open']});
   if(calendar)observer.observe(calendar,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('ys:sheet-change',refresh);
   window.addEventListener('popstate',onPop);
   phone.addEventListener('change',watch);
-  if(saved()[0]===hotel?.id)onPop();
+  if(saved().length)queueMicrotask(onPop);
   else if(visible().length)watch();
 }
 

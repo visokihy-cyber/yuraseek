@@ -1,10 +1,10 @@
-import {routeOutline} from './trip-outline.js?v=20261222-02';
-import {tripRegions} from './trip-regions.js?v=20261222-02';
-import {enhanceCatalogue} from './trip-catalog.js?v=20261222-02';
-import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-02';
-import {collectionTemplate} from './trip-collection-view.js?v=20261222-02';
-import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-02';
-import {installMobileTrip} from './phone-trip.js?v=20261222-02';
+import {routeOutline} from './trip-outline.js?v=20261222-03';
+import {tripRegions} from './trip-regions.js?v=20261222-03';
+import {enhanceCatalogue} from './trip-catalog.js?v=20261222-03';
+import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-03';
+import {collectionTemplate} from './trip-collection-view.js?v=20261222-03';
+import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-03';
+import {installMobileTrip} from './phone-trip.js?v=20261222-03';
 const region=window.YS_REGION;
 if(region?.places?.length&&tripRegions[region.slug])init();
 function init(){
@@ -164,7 +164,7 @@ function init(){
      travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',
      optimizeWaypointOrder:reorder,
      fields:['path','durationMillis','legs',...(reorder?['optimizedIntermediateWaypointIndices']:[])],
-     language:en?'en':'ru',region:config.country
+     language:en?'en':'ru',region:town('start').country||config.country
     }),
     new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('timeout')),20000)})
    ]);

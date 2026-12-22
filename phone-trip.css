@@ -26,7 +26,11 @@ body #ys-collection .phone-trip-overview .collection-drive-summary strong{font-s
 body #ys-collection .phone-trip-overview .collection-drive-summary small{font-size:12px;margin:2px 0}
 body #ys-collection .phone-cities summary{display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:12px;color:#365461;font-size:14px}
 body #ys-collection .phone-edit{text-decoration:underline;text-underline-offset:3px;font-weight:600}
-body #ys-collection .phone-cities[open] .collection-towns{margin-bottom:10px}
+body #ys-collection .phone-cities[open] .collection-towns{margin-bottom:4px}
+body #ys-collection .phone-change span:first-child{min-width:0;overflow-wrap:anywhere}
+body #ys-collection .phone-edit{flex:none}
+body #ys-collection .phone-cities select{width:100%;text-overflow:ellipsis}
+body #ys-collection .phone-cities .collection-towns.long-town{grid-template-columns:minmax(0,1fr);gap:6px}
 body #ys-collection .collection-workspace{display:block;height:auto;min-height:0}
 body #ys-collection .collection-map-panel{height:auto;display:block}
 body #ys-collection #collection-map{height:clamp(135px,22dvh,200px);min-height:0}

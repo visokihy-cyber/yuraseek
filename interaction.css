@@ -669,7 +669,8 @@ body.country-page.trip-pilot .trip-card-labels .categorylabel{color:#476272}
 body.trip-pilot .trip-card-labels .badge:not(.p1){color:#475f6d!important}
 body.trip-pilot .trip-card-toolbar .trip-card-labels{min-width:0}
 body.country-page.trip-pilot #placeDialogBody{overscroll-behavior:contain}
-html:has(body.country-page dialog:modal){overflow:hidden;scrollbar-gutter:stable}
+html:has(body.country-page dialog:modal){overflow:hidden}
+@media(min-width:701px){html:has(body.country-page dialog:modal){scrollbar-gutter:stable}}
 body.country-page.trip-pilot :is(#mapDetailBody,#placeDialogBody) .photo{background-position:center;background-repeat:no-repeat;background-size:cover}
 body.country-page.trip-pilot :is(#mapDetailBody,#placeDialogBody) .photo img{background:transparent}
 body.country-page.trip-pilot .mapframe #google-map .ys-map-style{gap:2px;margin:9px;padding:3px;border-radius:12px;box-shadow:0 2px 6px #173a4b22}

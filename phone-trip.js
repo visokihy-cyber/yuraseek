@@ -41,7 +41,26 @@ export function installMobileTrip({dialog, region, t, accessCaption, town, count
     const cities = create('details', 'phone-cities', summary);
     const edit = create('summary', 'phone-change', cities);
     const endpoints = create('span', '', edit);
-    create('span', 'phone-edit', edit, t('Изменить', 'Edit'));
+    const editLabel=create('span', 'phone-edit', edit, t('Изменить', 'Edit'));
+    const fitTowns=()=>{
+      const list=q('.collection-towns');
+      if(!cities.open||!list?.clientWidth)return;
+      const fields=[...list.querySelectorAll('select')],sample=fields[0];
+      if(!sample)return;
+      const style=getComputedStyle(sample);
+      const canvas=document.createElement('canvas').getContext('2d');
+      if(!canvas)return;
+      canvas.font=style.font||style.fontSize+' '+style.fontFamily;
+      const width=(list.clientWidth-parseFloat(getComputedStyle(list).columnGap||0))/2;
+      list.classList.toggle('long-town',fields.some(f=>canvas.measureText(f.selectedOptions[0]?.textContent||'').width+52>width));
+    };
+    listen(cities,'toggle',()=>{
+      editLabel.textContent=cities.open?t('Готово','Done'):t('Изменить','Edit');
+      if(cities.open)fitTowns();
+    });
+    const endpointsResize=new ResizeObserver(fitTowns);
+    endpointsResize.observe(cities);
+    cleanups.push(()=>{endpointsResize.disconnect();q('.collection-towns')?.classList.remove('long-town')});
     move(q('.collection-towns'), cities);
     const empty = create('section', 'phone-empty', dialog);
     summary.after(empty);
@@ -193,6 +212,7 @@ const mapRoute = document.getElementById('map-route');
         ? town('start').name + t(' · туда и обратно', ' · round trip')
         : town('start').name + ' → ' + town('end').name;
 
+      if(cities.open)fitTowns();
       const stops = q('.collection-stops');
       for (const a of stops.querySelectorAll('.collection-links a')) {
         const url = new URL(a.href);

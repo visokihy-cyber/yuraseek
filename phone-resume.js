@@ -1,6 +1,17 @@
 // The directory links supply the localized region names and the exact selection keys.
 const nav=document.querySelector('.home-dest-nav');
 const phone=matchMedia('(max-width:700px)');
+const picker=nav.querySelector('.dest-picker');
+if(picker){
+  const destinations=nav.querySelectorAll('[data-trip-key]');
+  const setDestination=()=>destinations.forEach(a=>a.hash=phone.matches?'geography':'choose');setDestination();phone.addEventListener('change',setDestination);
+  const close=()=>picker.setAttribute('aria-expanded','false');
+  picker.addEventListener('click',()=>picker.setAttribute('aria-expanded',String(picker.getAttribute('aria-expanded')!=='true')));
+  nav.addEventListener('keydown',e=>{if(e.key==='Escape'&&picker.getAttribute('aria-expanded')==='true'){close();picker.focus()}});
+  nav.addEventListener('click',e=>{if(e.target.closest('a'))close()});
+  document.addEventListener('click',e=>{if(!nav.contains(e.target))close()});
+  phone.addEventListener('change',close);
+}
 const section=document.createElement('section');
 section.className='phone-resume';section.hidden=true;nav.after(section);
 const en=document.documentElement.lang==='en',t=(ru,eng)=>en?eng:ru;
@@ -22,22 +33,16 @@ function refresh(){
       saved.push({title:a.textContent.trim()+' · '+n+' '+unit,url,at:Number(localStorage.getItem('ys-recent:'+a.dataset.tripKey))||0});
     }catch{}
   }
-  if(!saved.length){
-    const choose=make('a',t('Выбрать направление','Choose a destination'));
-    choose.href='#destinations';choose.className='phone-start-trip';
-    section.append(choose);section.hidden=false;
-    section.setAttribute('aria-label',choose.textContent);
-    return;
-  }
+  if(!saved.length)return;
   section.setAttribute('aria-label',t('Сохранённые поездки','Saved trips'));
   saved.sort((a,b)=>b.at-a.at);
   const first=saved.shift(),link=make('a','');
   link.href=first.url;link.className='phone-resume-main';
   link.append(make('strong',t('Продолжить поездку','Continue your trip')),make('span',first.title));
-  const arrow=make('b','→');arrow.setAttribute('aria-hidden','true');link.append(arrow);section.append(link);
+  const arrow=make('b','');arrow.setAttribute('aria-hidden','true');link.append(arrow);section.append(link);
   const start=make('details','');
   start.className='phone-new-trip';
-  start.append(make('summary',t('Начать заново','Start a new trip')));
+  start.append(make('summary',t('Новая поездка','New trip')));
   const choices=make('nav','');
   choices.setAttribute('aria-label',t('Направление новой поездки','New trip destination'));
   for(const region of nav.querySelectorAll('[data-trip-key]')){
@@ -53,5 +58,5 @@ function refresh(){
   }
   section.hidden=false;
 }
-phone.addEventListener('change',refresh);window.addEventListener('pageshow',refresh);
-window.addEventListener('storage',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});refresh();
+phone.addEventListener('change',refresh);window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+window.addEventListener('storage',e=>{if(!e.key||nav.querySelectorAll('[data-trip-key]').length&&[...nav.querySelectorAll('[data-trip-key]')].some(a=>e.key===a.dataset.tripKey||e.key==='ys-recent:'+a.dataset.tripKey))refresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});refresh();

@@ -1,62 +1,92 @@
 [
   {
     "src": "photo-mountain-trail.jpg",
-    "alt": "Тропа среди скальных вершин"
+    "alt": "Каменистая тропа у подножия скальных башен",
+    "altEn": "A rocky trail below jagged peaks",
+    "altSource": "photo-mountain-trail.jpg"
   },
   {
     "src": "photo-alpine-lake.jpg",
-    "alt": "Озеро среди осенних гор"
+    "alt": "Горное озеро у подножия лесистых склонов",
+    "altEn": "A mountain lake below wooded slopes",
+    "altSource": "photo-alpine-lake.jpg"
   },
   {
     "src": "photo-rocky-ridge.jpg",
-    "alt": "Зубчатый горный хребет"
+    "alt": "Зубчатый горный хребет на фоне неба",
+    "altEn": "A serrated mountain ridge against the sky",
+    "altSource": "photo-rocky-ridge.jpg"
   },
   {
     "src": "media-e1630154-7816-4501-be14-46f244748cdd.jpg",
-    "alt": "Каменные столбы среди тропического леса"
+    "alt": "Скалистый полуостров Сан-Лоренсу у Атлантики",
+    "altEn": "The rocky São Lourenço peninsula on the Atlantic",
+    "altSource": "media-e1630154-7816-4501-be14-46f244748cdd.jpg"
   },
   {
     "src": "media-980dd221-11d4-425a-832f-61f6cfb4cea1.jpg",
-    "alt": "Изумрудное озеро и скальная стена"
+    "alt": "Облака заполняют ущелье между зелёными склонами",
+    "altEn": "Clouds filling the gap between green ridges",
+    "altSource": "media-980dd221-11d4-425a-832f-61f6cfb4cea1.jpg"
   },
   {
     "src": "media-572fd67f-df3b-4fd2-8259-6db9f30ca934.jpg",
-    "alt": "Скалистые башни в дымке"
+    "alt": "Солнечные лучи над скалами и морем облаков",
+    "altEn": "Sunlight over a crag above a sea of clouds",
+    "altSource": "media-572fd67f-df3b-4fd2-8259-6db9f30ca934.jpg"
   },
   {
     "src": "media-9bfc67b8-5cb6-4484-989c-3e7df6f33e20.jpg",
-    "alt": "Луг у скальных вершин"
+    "alt": "Ветер оставил на песчаной дюне волнистые полосы",
+    "altEn": "Wind-rippled sand on a dune",
+    "altSource": "media-9bfc67b8-5cb6-4484-989c-3e7df6f33e20.jpg"
   },
   {
     "src": "media-9b5fa809-e4f9-45ac-aedb-14c9a972d4c5.jpg",
-    "alt": "Скальная стена в золотом вечернем свете"
+    "alt": "Тёмные ветви сухого дерева на фоне оранжевой дюны",
+    "altEn": "Bare branches silhouetted against an orange dune",
+    "altSource": "media-9b5fa809-e4f9-45ac-aedb-14c9a972d4c5.jpg"
   },
   {
     "src": "media-07101685-6cd5-4840-b701-c0c56282be0c.jpg",
-    "alt": "Скальные вершины в вечернем свете"
+    "alt": "Звёздное небо над пустыней",
+    "altEn": "Stars in the night sky over the desert",
+    "altSource": "media-07101685-6cd5-4840-b701-c0c56282be0c.jpg"
   },
   {
     "src": "media-8a72be61-b136-4d0c-b707-63a652a56c03.jpg",
-    "alt": "Крест на вершине над осенней долиной"
+    "alt": "Осенний лес на берегу горного озера",
+    "altEn": "Autumn woodland on the shore of a mountain lake",
+    "altSource": "media-8a72be61-b136-4d0c-b707-63a652a56c03.jpg"
   },
   {
     "src": "photo-cloud-valley.jpg",
-    "alt": "Облака между горными хребтами"
+    "alt": "Облака между горными хребтами",
+    "altEn": "Clouds between mountain ridges",
+    "altSource": "photo-cloud-valley.jpg"
   },
   {
     "src": "media-4d3e2d0e-53fb-48e9-a1fa-8169ae6efb4b.jpg",
-    "alt": "Горные хребты над морем облаков"
+    "alt": "Горная долина и скалы под грядой облаков",
+    "altEn": "A mountain valley and cliffs beneath a bank of cloud",
+    "altSource": "media-4d3e2d0e-53fb-48e9-a1fa-8169ae6efb4b.jpg"
   },
   {
     "src": "media-c5b73d84-b886-4137-8f6d-07e10a4db0b9.jpg",
-    "alt": "Скальные башни под вечерним небом"
+    "alt": "Золотистый луг у подножия скальных башен",
+    "altEn": "A golden meadow below rocky peaks",
+    "altSource": "media-c5b73d84-b886-4137-8f6d-07e10a4db0b9.jpg"
   },
   {
     "src": "media-eab67c8c-bd44-4b08-a139-89d3839998a4.jpg",
-    "alt": "Тропа над океанским побережьем"
+    "alt": "Лагерь в пустыне с деревянными домиками и внедорожником",
+    "altEn": "A desert camp with wooden cabins and an off-road vehicle",
+    "altSource": "media-eab67c8c-bd44-4b08-a139-89d3839998a4.jpg"
   },
   {
     "src": "photo-mountain-chapel-v2.jpg",
-    "alt": "Горная часовня в лучах заката"
+    "alt": "Горная часовня в лучах заката",
+    "altEn": "A mountain chapel at sunset",
+    "altSource": "photo-mountain-chapel-v2.jpg"
   }
 ]

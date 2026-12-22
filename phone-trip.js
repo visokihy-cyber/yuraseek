@@ -1,14 +1,12 @@
 // Small-screen arrangement of the existing trip controls. Restore their original
 // parents on wider screens so the desktop layout and event handlers stay intact.
-export function installMobileTrip({dialog, region, t, town, count, read, listText, touched, redrawDesktop}) {
+export function installMobileTrip({dialog, region, t, accessCaption, town, count, read, listText, touched, redrawDesktop}) {
   const phone = matchMedia('(max-width:700px)');
   let refresh = () => {};
   let dispose = () => {};
 
   function mount() {
     const q = selector => dialog.querySelector(selector);
-    const styles = document.querySelector('link[href^="/phone-trip.css"]');
-    if(styles) document.head.append(styles);
     const cleanups = [];
     const listen = (node, event, fn) => {
       node.addEventListener(event, fn);
@@ -57,6 +55,7 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
     const actions=create('div','phone-take-actions',summary);
     const sharing=typeof navigator.share==='function' && (document.permissionsPolicy||document.featurePolicy)?.allowsFeature?.('web-share')!==false;
     const share=create('button','phone-quick-share',actions,sharing?t('Поделиться списком','Share trip list'):t('Скопировать список','Copy trip list'));
+    dialog.classList.toggle('phone-copy-only',!sharing);if(!sharing)share.setAttribute('data-clipboard','');cleanups.push(()=>dialog.classList.remove('phone-copy-only'));
     const feedback=create('p','phone-share-message',summary);
     feedback.setAttribute('role','status');
     let sharingNow=false;
@@ -87,7 +86,7 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
       event.stopPropagation();
       sendList(copy,false,q('.collection-status'));
     });
-    const saveShortcut = create('button','phone-save-shortcut',actions,t('К списку и файлу ↓','Jump to trip exports ↓'));
+    const saveShortcut = create('button','phone-save-shortcut',actions,t('К списку и карте','Jump to list and map file'));
     listen(saveShortcut,'click',() => {
       exportTitle.scrollIntoView({block:'start'});
       exportTitle.focus({preventScroll:true});
@@ -95,18 +94,15 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
     move(q('.collection-downloads'), bottom);
     move(q('.collection-status'), bottom);
     move(q('[data-action=clear]'), actions);
-    rename(q('[data-action=copy]'), t('Скопировать для попутчиков', 'Copy for travel companions'));
-    rename(q('[data-action=kml]'), t('Скачать для Google My Maps', 'Download for Google My Maps'));
-    rename(q('[data-action=clear]'), t('Очистить поездку', 'Clear trip'));
-    const helpStep = q('.collection-help li');
-    rename(helpStep, t('Скачайте файл кнопкой выше.', 'Download the file using the button above.'));
+    rename(q('[data-action=copy]'), t('Скопировать список', 'Copy trip list'));
+    rename(q('[data-action=clear]'), t('Очистить', 'Clear'));
     const undo = q('.collection-undo');
     move(undo, summary);
     // Keep Undo reachable when the last place is removed.
     head.after(undo, summary);
     const toast = document.getElementById('collection-toast');
     move(toast, nav);
-    const tag = create('span', 'phone-region-count', choose);
+    const tag = choose.querySelector('.phone-region-count') || create('span', 'phone-region-count', choose);
     choose.prepend(tag);
     const only=document.getElementById('only');
     const onlyLabel=only.closest('label');
@@ -122,8 +118,8 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
       document.getElementById('cards').scrollIntoView({block:'start'});
     });
     const tools=document.querySelector('.map-tools');
-    const settings=create('button','phone-map-settings',tools,t('Настройки карты','Map settings'));
-    tools.prepend(settings);
+    const settings=tools.querySelector('.phone-map-settings')||create('button','phone-map-settings',tools,t('Ещё','More'));
+    settings.setAttribute('aria-label',t('Ещё действия на карте','More map actions'));tools.prepend(settings);
     function showSettings(open) {
       tools.classList.toggle('phone-settings-open',open);
       settings.setAttribute('aria-expanded',String(open));
@@ -131,32 +127,15 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
     showSettings(false);
     listen(settings,'click',()=>showSettings(settings.getAttribute('aria-expanded')!=='true'));
     listen(tools,'change',()=>showSettings(false));
+    listen(tools,'keydown',event=>{if(event.key==='Escape'&&settings.getAttribute('aria-expanded')==='true'){event.stopPropagation();showSettings(false);settings.focus()}});
     listen(tools,'click',event=>{
-      if(event.target.closest('#map-locate,#map-route,#map-hotels'))showSettings(false);
+      if(event.target.closest('#map-locate,#map-route,#map-hotels,#map-reset'))showSettings(false);
     });
     listen(document,'yura:pane',()=>showSettings(false));
+    listen(document,'pointerdown',e=>{if(!tools.contains(e.target))showSettings(false)});
     cleanups.push(()=>{tools.classList.remove('phone-settings-open');onlyLabel.classList.remove('phone-hide-only');});
-    const legend = document.querySelector('.trip-catalog-legend');
-    const normalLegend = legend.textContent;
-    function mapKey() {
-      const google = document.getElementById('map-layer').value === 'google';
-      const entries = [
-        ['phone-pin-key', '7', t('Карточка','Place card')],
-        ...(google ? [['phone-group-key', '×3', t('Места рядом','Places nearby')]] : []),
-        ['phone-saved-key', '✓', t('В поездке','In trip')],
-        ['phone-highlight-key', '', t('Главное','Highlight')]
-      ];
-      legend.replaceChildren(...entries.map(([cls,icon,label]) => {
-        const item = document.createElement('span'), mark = document.createElement('i');
-        mark.className=cls; mark.setAttribute('aria-hidden','true'); mark.textContent=icon;
-        item.append(mark, label); return item;
-      }));
-      legend.hidden=document.getElementById('map-layer').value==='stay22';
-    }
-    listen(document.getElementById('map-layer'),'change',mapKey);
-    mapKey();
-    cleanups.push(()=>{legend.hidden=false;legend.textContent=normalLegend;});
-    const mapRoute = document.getElementById('map-route');
+    
+const mapRoute = document.getElementById('map-route');
     rename(mapRoute, t('Как добраться', 'Directions'));
     const preview = document.getElementById('map-preview');
     function addDirections() {
@@ -172,14 +151,15 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
         details.replaceChildren(title,caption);
       }
       if (preview.querySelector('.phone-directions')) return;
-      const access = region.routeAccess?.[pick.dataset.designPick];
-      if (!access?.query || access.kind === 'blocked') return;
+      const pointKey = preview.dataset.pointKey || pick.dataset.designPick;
+      const access = (pointKey===pick.dataset.designPick&&window.YuraAccess?.get(pointKey)) || region.routeAccess?.[pointKey];
+      if (!preview.dataset.directions && (!access?.query || access.kind === 'blocked')) return;
       const link = document.createElement('a');
       link.className = 'phone-directions';
-      link.textContent = t('Как добраться ↗', 'Directions ↗');
-      const args = new URLSearchParams({api:'1', destination:access.query, travelmode:'driving'});
-      if (access.placeId) args.set('destination_place_id', access.placeId);
-      link.href = 'https://www.google.com/maps/dir/?' + args;
+      link.textContent = access?.partialDrive ? accessCaption(access,t,true)+' ↗' : t('Как добраться ↗', 'Directions ↗');
+      const args = new URLSearchParams({api:'1', destination:access?.query||'', travelmode:'driving'});
+      if (access?.placeId) args.set('destination_place_id', access.placeId);
+      link.href = preview.dataset.directions || 'https://www.google.com/maps/dir/?' + args;
       link.target = '_blank';
       link.rel = 'noopener';
       preview.querySelector('.mini-copy').append(link);
@@ -198,7 +178,7 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
       const {id, added} = event.detail;
       toast.querySelector('span').textContent = name(id) + (added ? t(' — в поездке', ' added') : t(' — убрано', ' removed'));
       if (added && read().length === 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        tab.animate([{boxShadow:'inset 0 0 0 2px #bc8f5a'},{boxShadow:'none'}], {duration:1200});
+        tab.animate([{boxShadow:'inset 0 0 0 2px #bc8f5a'},{boxShadow:'none'}], {duration:280,easing:'ease-out'});
       }
     });
     let previousList='';
@@ -207,7 +187,7 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
       const list=dialog.open ? listText() : '';
       if(list!==previousList){feedback.textContent='';previousList=list;}
       const total = read().length;
-      saveShortcut.hidden = total < 6;
+      saveShortcut.hidden = total < 6;if(!sharing)saveShortcut.textContent=t('Скачать файл для карты','Get the map file');
       dialog.classList.toggle('phone-no-places', !total);
       endpoints.textContent = town('start').name === town('end').name
         ? town('start').name + t(' · туда и обратно', ' · round trip')
@@ -222,9 +202,9 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
         if (url.searchParams.has('query_place_id')) args.set('destination_place_id', url.searchParams.get('query_place_id'));
         a.href = 'https://www.google.com/maps/dir/?' + args;
         a.classList.add('phone-parking');
-        const item = region.routeAccess?.[a.closest('article').id.replace('collection-place-','')];
-        const parking = item?.kind === 'parking' || /парков|стоянк|parking|car park|aparcamiento/i.test(item?.label || '');
-        a.textContent = parking ? t('К парковке ↗','Drive to parking ↗') : t('Как доехать ↗','Directions ↗');
+        const id=a.closest('article').id.replace('collection-place-',''), item=window.YuraAccess?.get(id)||region.routeAccess?.[id];
+        if(a.parentElement.firstElementChild){const place=a.parentElement.firstElementChild;place.textContent='Google Maps ↗';place.setAttribute('aria-label',t('Место в Google Maps','Place in Google Maps'));}
+        a.textContent = accessCaption(item,t,true)+' ↗';
       }
     };
     listen(dialog,'close', () => { cities.open=false; feedback.textContent=''; dialog.scrollTop=0; });
@@ -244,7 +224,7 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
     function updateFilterLabel(){
       const n = ['priority','tag','format'].filter(id => document.getElementById(id)?.value).length + Number(document.getElementById('only').checked);
       const open = choose.classList.contains('filters-open');
-      filterButton.textContent = (open ? t('Свернуть','Hide filters') : t('Фильтры','Filters')) + (n ? ' · ' + n : '');
+      filterButton.textContent = open ? t('Готово','Done') : t('Фильтры','Filters') + (n ? ' · ' + n : '');
     }
     const selectCount = new MutationObserver(() => { updateCount(); updateFilterLabel(); });
     listen(choose,'click',event=>{
@@ -252,11 +232,9 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
     });
     selectCount.observe(shown,{childList:true,subtree:true,characterData:true});
     updateCount();
-    const cleanupBack = supportBack(dialog);
     refresh = current;
     current();
     dispose = () => {
-      cleanupBack();
       navSize.disconnect();
       selectCount.disconnect();
       cleanups.reverse().forEach(f => f());
@@ -265,6 +243,7 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
       refresh=()=>{};
     };
   }
+  supportBack(dialog,phone);
   if (phone.matches) mount();
   phone.addEventListener('change', () => {
     if (phone.matches) mount();
@@ -278,15 +257,16 @@ export function installMobileTrip({dialog, region, t, town, count, read, listTex
 
 // A phone's Back command dismisses the most recent trip or place sheet.
 // Use the current URL so filters, map selection and scroll position survive.
-function supportBack(trip) {
-  const dialogs = [trip, document.getElementById('placeDialog'),document.getElementById('collection-confirm')].filter(Boolean);
+function supportBack(trip,phone) {
+  const dialogs = [trip, document.getElementById('trip-nearby'),document.getElementById('placeDialog'),document.getElementById('collection-confirm'),document.getElementById('ys-photo-viewer')].filter(Boolean);
   const key='ysPhoneSheet';
-  let pending=false;
+  let pending=false, hadSheet=Boolean(history.state?.[key]);
   function watch() {
-    if(pending)return;
+    if(pending || (!phone.matches && !history.state?.[key]))return;
     const open=dialogs.filter(d=>d.open);
     const last=open.at(-1);
     const id=history.state?.[key];
+    hadSheet=!!(last||id);
     if(last && last.id!==id) {
       if(id && !open.some(d=>d.id===id)) history.replaceState({...history.state,[key]:last.id},'');
       else history.pushState({...history.state,[key]:last.id},'');
@@ -296,8 +276,10 @@ function supportBack(trip) {
     }
   }
   function onPop() {
+    if(!pending && !phone.matches && !history.state?.[key] && !hadSheet)return;
     pending=false;
     const id=history.state?.[key];
+    hadSheet=Boolean(id);
     for (const d of [...dialogs].reverse()) {
       if (d.id===id) break;
       if (d.open) d.close();
@@ -305,17 +287,22 @@ function supportBack(trip) {
   }
   const observer=new MutationObserver(() => {
     const id=history.state?.[key];
-    if(id && dialogs.some(d=>d.id===id&&!d.open) && dialogs.some(d=>d.open) && id==='collection-confirm') {
+    if(id && dialogs.some(d=>d.id===id&&!d.open) && dialogs.some(d=>d.open) && ['collection-confirm','ys-photo-viewer'].includes(id)) {
       if(!pending){pending=true;history.back();}
     } else watch();
   });
   dialogs.forEach(d=>observer.observe(d,{attributes:true,attributeFilter:['open']}));
   window.addEventListener('popstate',onPop);
-  return () => {
-    observer.disconnect();
-    window.removeEventListener('popstate',onPop);
-    if(history.state?.[key]) {const state={...history.state};delete state[key];history.replaceState(state,'');}
-  };
+  phone.addEventListener('change',()=>{
+    if (!phone.matches || pending) return;
+    for (const sheet of dialogs) {
+      if (!sheet.open || sheet.id===history.state?.[key]) continue;
+      if (sheet.id==='ys-collection' && history.state?.[key]==='collection-confirm') continue;
+      if (sheet.id==='placeDialog' && history.state?.[key]==='ys-photo-viewer') continue;
+      history.pushState({...history.state,[key]:sheet.id},'');
+      hadSheet=true;
+    }
+  });
 }
 
 // Keep native user activation by making share the first asynchronous operation.

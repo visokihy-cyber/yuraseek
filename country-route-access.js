@@ -333,7 +333,7 @@ window.YS_ROUTE_ACCESS={
       "label": "Парковка Lake Matheson",
       "note": "Далее пешком вокруг озера.",
       "sources": [
-        "https://www.doc.govt.nz/parks-and-recreation/places-to-go/west-coast/places/fox-glacier-area/things-to-do/tracks/lake-matheson-walk/",
+        "https://www.doc.govt.nz/parks-and-recreation/places-to-go/west-coast/places/westland-tai-poutini-national-park/things-to-do/tracks/lake-matheson-te-ara-kairaumati-walk",
         "https://www.tripadvisor.com/FAQ_Answers-g609169-d320212-t6509999-Hi_may_I_know_where_we_can_park_car_maybe_near.html"
       ],
       "checked": "2026-10-24",
@@ -735,8 +735,8 @@ window.YS_ROUTE_ACCESS={
       "label": "Парковка La Selva",
       "note": "У станции; дневной визит и экскурсию согласуйте заранее.",
       "sources": [
-        "https://tropicalstudies.org/portfolio/la-selva-research-station/",
-        "https://tropicalstudies.org/portfolio/natural-history-visitors-reservations/",
+        "https://tropicalstudies.org/",
+        "https://tropicalstudies.org/",
         "https://www.tripadvisor.com/Hotel_Review-g309260-d2537234-Reviews-La_Selva_Biological_Station-Sarapiqui_Province_of_Heredia.html"
       ],
       "checked": "2026-10-26",
@@ -749,7 +749,7 @@ window.YS_ROUTE_ACCESS={
       "note": "Далее шаттл к лесным тропам.",
       "sources": [
         "https://cloudforestmonteverde.com/visit-the-preserve/",
-        "https://cloudforestmonteverde.com/how-we-operate/",
+        "https://cloudforestmonteverde.com/visit-the-preserve/",
         "https://expertvagabond.com/monteverde-costa-rica/"
       ],
       "checked": "2026-10-26",
@@ -805,7 +805,7 @@ window.YS_ROUTE_ACCESS={
       "label": "Парковка биостанции Palo Verde",
       "note": "Для посещения станции и троп; согласуйте визит с OTS.",
       "sources": [
-        "https://tropicalstudies.org/portfolio/natural-history-visitors-palo-verde/"
+        "https://www.sinac.go.cr/ES/ac/acat/pnpv/Paginas/default.aspx"
       ],
       "checked": "2026-10-26",
       "reviewed": "2026-10-26"
@@ -1201,7 +1201,7 @@ window.YS_ROUTE_ACCESS={
       "note": "Далее шаттл к лесным тропам.",
       "sources": [
         "https://cloudforestmonteverde.com/visit-the-preserve/",
-        "https://cloudforestmonteverde.com/how-we-operate/",
+        "https://cloudforestmonteverde.com/visit-the-preserve/",
         "https://expertvagabond.com/monteverde-costa-rica/"
       ],
       "checked": "2026-10-26",

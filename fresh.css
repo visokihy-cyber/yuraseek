@@ -136,8 +136,7 @@ body.country-page #choose .filters>#clear:hover{background:#fff0e5}body.country-
 /* Let the workspace grow to the actual map/detail height. */
 @media(min-width:1001px){body.country-page .atlas-workspace{grid-template-rows:auto auto;align-items:start}body.country-page .atlas-workspace #geography .mapframe{height:650px}body.country-page .atlas-workspace+ #cards{margin-top:16px}}
 
-/* Fullscreen control belongs to the map, above provider attribution. */
-body.country-page .mapframe>#map-fullscreen{position:absolute;right:12px;bottom:30px;z-index:1100;display:grid!important;place-items:center;width:44px;height:44px;min-height:44px;padding:10px;border:1px solid #ccd8df;border-radius:7px;background:#fff;color:#294959;box-shadow:0 2px 8px #173e5226}
+body.country-page .mapframe .map-tools #map-fullscreen{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;min-width:40px;padding:6px;color:#294959}
 body.country-page .mapframe:fullscreen{height:100dvh!important;width:100vw!important}
 
 body.country-page .mapframe.map-expanded{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:3000!important;border-radius:0!important;background:#fff}
@@ -200,3 +199,5 @@ body.country-page .country-header .nav a[href="#geography"]{display:block}
 
 /* Account for the sticky navigation when entering a catalogue by its anchor. */
 body.country-page #choose,body.country-page #cards{scroll-margin-top:calc(var(--country-header-height,80px) + 16px)}
+
+.country-page #cards .credit,.country-page #cards .credit a,.country-page #cards .preview-facts small{color:#526673}

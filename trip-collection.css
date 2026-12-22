@@ -1,7 +1,7 @@
 #ys-collection{box-sizing:border-box;width:calc(100vw - 32px);max-width:1440px;height:calc(100dvh - 36px);max-height:none;margin:auto;inset:0;position:fixed;padding:0;border:1px solid #d8e0e2;border-radius:16px;background:#fff;color:#294b5a;font:14px/1.5 Arial,sans-serif;overflow:hidden;z-index:2147483647;box-shadow:0 16px 70px #18313b33}
 #ys-collection[open]{display:flex;flex-direction:column}#ys-collection::backdrop,#collection-confirm::backdrop{background:#18313b85}#ys-collection *{box-sizing:border-box}#ys-collection [hidden],#collection-toast[hidden]{display:none!important}
 #ys-collection button,#ys-collection select,#collection-confirm button,#collection-toast button{font:inherit;color:#294b5a;background:#fff;border:1px solid #d4dfe1;border-radius:9px;min-height:44px;padding:9px 13px;cursor:pointer;box-shadow:none}#ys-collection button:hover{background:#f0f4f4}#ys-collection button:disabled{opacity:.45;cursor:default}#ys-collection :focus-visible,#collection-confirm :focus-visible{outline:3px solid #b87e65;outline-offset:2px}#ys-collection a{color:#315f72;text-underline-offset:3px}#ys-collection h2{font:26px/1.3 Georgia;margin:0}#ys-collection h3{font:21px/1.3 Georgia;margin:0}
-#ys-collection .collection-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-bottom:1px solid #e5ebec;flex-shrink:0}#ys-collection .collection-head p{margin:4px 0 0;font-size:12px;color:#627580}#ys-collection .collection-head button{border:0;background:#f3f6f5;font-size:22px;width:44px;padding:5px}
+#ys-collection .collection-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-bottom:1px solid #e5ebec;flex-shrink:0}#ys-collection .collection-head p{margin:4px 0 0;font-size:12px;color:#627580}#ys-collection .collection-head [data-action=close]{border:0;background:#f3f6f5;font-size:22px;width:44px;padding:5px}
 #ys-collection .collection-tools{padding:14px 22px;border-bottom:1px solid #d8e0e2;display:grid;grid-template-columns:minmax(350px,1fr) auto;gap:10px 24px;flex-shrink:0;background:#fff}#ys-collection .collection-towns{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}#ys-collection label{display:block;font-size:12px;color:#627580;font-weight:400}#ys-collection select{display:block;width:100%;min-width:0;margin-top:4px;font-size:14px}#ys-collection .collection-round{grid-column:1/-1;display:flex;align-items:center;gap:7px;min-height:24px;font-size:13px;color:#465e67}#ys-collection .collection-round input{width:17px;height:17px;margin:0;accent-color:#294b5a}
 #ys-collection .collection-downloads{display:flex;gap:9px;align-items:center;flex-wrap:wrap;align-content:center}#ys-collection .collection-primary{background:#294b5a;border-color:#294b5a;color:white}#ys-collection .collection-primary:hover{background:#1d3b49}#ys-collection .collection-help{grid-column:1/-1;font-size:13px}#ys-collection summary{cursor:pointer;color:#527281}#ys-collection .collection-help ol{margin:10px 0;padding-left:22px;display:grid;gap:7px}#ys-collection .collection-help p{margin:6px 0;color:#627580;max-width:850px}
 #ys-collection .collection-workspace{display:grid;grid-template-columns:minmax(350px,1.25fr) minmax(330px,1fr);flex:1;min-height:0}#ys-collection .collection-map-panel{display:flex;flex-direction:column;min-height:0;background:#eef2f1}#collection-map{flex:1;min-height:220px;width:100%}#ys-collection .collection-route-note{font-size:12px;color:#627580;padding:9px 14px;background:#fff;margin:0;border-top:1px solid #e5ebec}#ys-collection .collection-list-panel{border-left:1px solid #d8e0e2;padding:16px 18px 24px;overflow:auto;background:#f6f8f7}#ys-collection .collection-list-head{display:flex;gap:12px;align-items:center;justify-content:space-between}#ys-collection .collection-list-head button{font-size:13px;padding:8px 10px}
@@ -76,7 +76,7 @@ body.country-page.trip-pilot #placeDialog #detail-dock [data-design-pick]{displa
 body.country-page.trip-pilot #cards .preview-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex-wrap:nowrap}
 body.country-page.trip-pilot #cards .preview-actions button{min-width:0;padding:9px 6px;font-size:13px;white-space:nowrap;min-height:44px}
 
-body.trip-pilot :is(#mapDetail,#placeDialog) details .card-footer{margin:16px 0 0!important;padding:16px 0 0!important}body.trip-pilot :is(#mapDetail,#placeDialog) details .card-footer .footer-grid{grid-template-columns:1fr 1fr!important}body.trip-pilot :is(#mapDetail,#placeDialog) details .card-footer .footer-google{grid-column:1!important;grid-row:auto!important}body.trip-pilot :is(#mapDetail,#placeDialog) details .card-footer .route-link{grid-column:2!important;grid-row:auto!important}
+body.trip-pilot :is(#mapDetail,#placeDialog) details .card-footer{margin:16px 0 0!important;padding:16px 0 0!important}
 
 /* Calm, coordinated place metadata and selection action. */
 body.trip-pilot :is(#mapDetail,#placeDialog) .trip-card-toolbar{gap:16px;margin:16px 0;padding:0;align-items:center}
@@ -132,14 +132,23 @@ body.trip-pilot #country-mobile-nav button[aria-pressed=true]{background:#294b5a
 body.country-page.trip-pilot #choose{position:sticky;top:var(--country-header-height,75px);z-index:1150;box-sizing:border-box;max-width:1700px;margin:0 auto;padding:8px clamp(12px,2.4vw,32px);background:#fff;border-bottom:1px solid #dce5e6}
 body.trip-pilot .region-filter-toggle{display:none}
 @media(min-width:1001px){body.trip-pilot .atlas-workspace{grid-template-rows:auto}body.trip-pilot .atlas-workspace .mapside,body.trip-pilot .atlas-workspace .mapframe{grid-row:1}}
-body.country-page.trip-pilot :is(#cards,#insights,#season,#features,#geography .mapframe){scroll-margin-top:calc(var(--country-header-height,75px) + var(--ys-filters-height,100px) + 8px)}
-@media(max-width:900px){
+body.country-page.trip-pilot :is(#cards,#geography .mapframe){scroll-margin-top:calc(var(--country-header-height,75px) + var(--ys-filters-height,100px) + 8px)}
+@media(max-width:900px), (min-width:901px) and (max-height:510px){
  body.trip-pilot #choose .region-filter-toggle{display:block;grid-column:1;grid-row:1;border:1px solid #c8d7d9;border-radius:10px;color:#294b5a;background:#f4f7f6;min-height:44px;font-weight:600}
  body.country-page.trip-pilot #choose .filters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;align-items:end}
  body.country-page.trip-pilot #choose #ys-trip-open{grid-column:2;grid-row:1}
  body.country-page.trip-pilot #choose:not(.filters-open) .filters>:not(.region-filter-toggle):not(#ys-trip-open),body.country-page.trip-pilot #choose:not(.filters-open) :is(.simple-toolbar,#active-filters,.resultbar){display:none!important}
  body.trip-pilot #choose.filters-open{max-height:55dvh;overflow:auto;overscroll-behavior:contain}
  body.trip-pilot #choose #trip-highlights{grid-column:1/-1}
+}
+@media (min-width:901px) and (min-height:657px) and (max-height:715px){
+ body.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]) .region-filter-toggle{display:block;grid-column:1;grid-row:1;border:1px solid #c8d7d9;border-radius:10px;color:#294b5a;background:#f4f7f6;min-height:44px;font-weight:600}
+ body.country-page.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]) .filters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;align-items:end}
+ body.country-page.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]) #ys-trip-open{grid-column:2;grid-row:1}
+ body.country-page.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]):not(.filters-open) .filters>:not(.region-filter-toggle):not(#ys-trip-open),body.country-page.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]):not(.filters-open) :is(.simple-toolbar,#active-filters,.resultbar){display:none!important}
+ body.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]).filters-open{max-height:55dvh;overflow:auto;overscroll-behavior:contain}
+ body.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]) #trip-highlights{grid-column:1/-1}
+ body.country-page.trip-pilot #choose:has(+.atlas-workspace .mapframe[data-layer=stay22]) :is(.filters,.simple-toolbar,#active-filters,.resultbar){max-width:760px;margin-inline:auto}
 }
 @media(max-width:700px){
  body.country-page.trip-pilot .country-header{display:flex;position:sticky;top:0;z-index:1502;padding:5px 10px;gap:2px 8px}
@@ -150,3 +159,128 @@ body.country-page.trip-pilot :is(#cards,#insights,#season,#features,#geography .
  body.country-page.trip-pilot.country-map-mode #choose{position:fixed;left:0;right:0;visibility:visible!important}
  body.country-page.trip-pilot.country-map-mode #geography{top:calc(var(--country-header-height,75px) + var(--ys-filters-height,57px))}
 }
+body #ys-collection .collection-head [data-action=close]{flex:none;width:44px;height:44px}
+body #ys-collection.trip-empty [data-action=clear]{display:none}
+body #ys-collection .collection-clear{color:#87402d;min-height:44px;font-size:14px;padding:7px 11px}
+body #ys-collection .collection-clear:hover:not(:disabled){background:#fff4ef;border-color:#efcbbc;box-shadow:none}
+body #ys-collection :is(.collection-towns label,.collection-downloads>div,.collection-workspace>section){min-width:0}
+body #ys-collection .collection-towns{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+body #ys-collection .collection-help[open]{overflow:visible;max-height:none;padding:0}
+body #ys-collection .collection-help summary{min-height:44px;display:flex;gap:6px;align-items:center;font-size:13px;line-height:1.35;list-style:none;text-decoration-thickness:1px}
+body #ys-collection .collection-help summary::-webkit-details-marker{display:none}
+body #ys-collection .collection-help summary::after{content:"";flex:none;width:16px;height:16px;background:currentColor;mask:var(--ys-chevron) center/contain no-repeat;transform:rotate(0)}
+body #ys-collection .collection-help[open] summary::after{transform:rotate(180deg)}
+body #ys-collection .collection-help .trip-import{font-size:14px;line-height:1.5;color:#2d4d5b}
+body #ys-collection .collection-help ol{margin:0 0 6px;gap:6px}
+body #ys-collection .collection-help li{margin:0}
+body #ys-collection .collection-help p{font-size:13px;color:#4e6370;margin:6px 0}
+body #ys-collection .collection-order-tools{justify-content:flex-end;margin:3px 0}
+body #ys-collection .collection-order-tools:has([data-action=auto][hidden]){display:none}
+body #ys-collection .collection-order-tools [data-action=auto],body #ys-collection .collection-undo button{min-height:44px;font-size:13px}
+body #ys-collection .collection-list-head h3{grid-column:auto}
+body #ys-collection .collection-list-head{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+body #ys-collection .collection-round{min-height:44px;cursor:pointer}
+body #ys-collection :is(.collection-route-note,.collection-city-credit,.collection-drive-leg,.collection-drive-summary small,.collection-place-main p,.collection-endpoint,.collection-head p,label){color:#4f6470}
+body #ys-collection .collection-stops article{scroll-margin-block:12px}
+body #ys-collection .collection-undo{position:sticky;bottom:0;z-index:4}
+@media(min-width:701px){
+ body #ys-collection[open]{overflow:auto;overscroll-behavior:contain;scroll-padding-top:68px}
+ body #ys-collection .collection-head{padding:9px 20px;position:sticky;top:0;background:white;z-index:5;gap:18px}
+ body #ys-collection .collection-head>div{display:flex;align-items:baseline;gap:16px;margin-right:auto}
+ body #ys-collection .collection-head p{margin:0;font-size:13px}
+ body #ys-collection .collection-tools{padding:12px 20px 2px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+ body #ys-collection .collection-towns{gap:0 12px}
+ body #ys-collection .collection-downloads{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:22px;gap:10px;margin:0}
+ body #ys-collection .collection-downloads button{min-height:44px;height:100%;padding:5px 8px;font-size:14px}
+ body #ys-collection .collection-downloads>div{display:grid;grid-template-rows:minmax(44px,auto) auto;align-content:start;min-width:0}
+ body #ys-collection .collection-downloads>div>p{margin:7px 0;color:#4f6470;line-height:1.35;font-size:12px;text-wrap:pretty}
+ body #ys-collection .collection-downloads .collection-help{margin:0}
+ body #ys-collection .collection-help .trip-import{margin:2px 0 12px calc(-100% - 10px)}
+ body #ys-collection .collection-help summary{justify-content:center;text-align:center}
+ body #ys-collection .collection-workspace{display:grid;min-height:318px;height:auto;grid-template-columns:minmax(0,1.25fr) minmax(334px,1fr);grid-template-rows:minmax(0,1fr)}
+ body #ys-collection .collection-list-panel{padding:11px 16px 18px;overflow:auto;border-left:1px solid #d8e0e2}
+ body #ys-collection .collection-map-panel{height:auto;min-height:0}
+ body #ys-collection #collection-map{min-height:170px}
+ body #ys-collection .collection-links{display:flex;align-items:center;gap:0 15px}
+ body #ys-collection .collection-reorder [data-move]{height:44px;width:44px}
+ body #ys-collection .collection-drive-summary{margin:10px 0;padding:10px 13px}
+ body #ys-collection .collection-route-note{line-height:1.38;padding:8px 14px}
+ body #ys-collection .collection-city-credit{padding-bottom:7px}
+ body #ys-collection .collection-list-head [data-action=browse]{white-space:nowrap}
+}
+@media(min-width:701px) and (max-width:975px){
+ body #ys-collection .collection-tools{padding:10px 12px 0;gap:12px;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+ body #ys-collection .collection-head{padding:7px 12px}
+ body #ys-collection .collection-towns{gap:0 7px}
+ body #ys-collection select{padding-inline:6px;font-size:14px}
+ body #ys-collection .collection-downloads button{font-size:13px;gap:5px}
+ body #ys-collection .collection-list-panel{padding:8px 10px 14px}
+ body #ys-collection .collection-list-head h3{font-size:19px}
+ body #ys-collection .collection-list-head [data-action=browse]{padding-inline:7px}
+}
+@media(min-width:701px) and (max-height:590px){
+ body #ys-collection:not(.trip-empty){width:100%;max-width:1440px;height:100dvh;border:0;border-radius:0}
+ body #ys-collection .collection-head{padding-block:5px}
+ body #ys-collection .collection-tools{padding-block:6px 0}
+ body #ys-collection .collection-workspace{min-height:clamp(280px,66svh,320px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ body #ys-collection .collection-help summary::after{transition:transform .16s ease}
+}
+
+#collection-confirm{padding:22px}
+#collection-confirm h3{line-height:1.2;font-size:23px}
+#collection-confirm p{margin:8px 0 20px;color:#4f6470;font:15px/1.5 Arial,sans-serif}
+#collection-confirm div{display:grid;grid-template-columns:1fr 1fr}
+#collection-confirm button{min-width:0;padding:7px 5px}
+#collection-confirm [data-confirm]{background:#fff7f3;border-color:#e4b7a2;color:#873723}
+#collection-confirm [data-cancel]:hover{background:#edf4f4}
+#collection-confirm [data-confirm]:hover{background:#ffeae1}
+@media(max-width:370px){
+ #collection-confirm{padding:18px 14px}
+ #collection-confirm h3{font-size:21px}
+ #collection-confirm button{font-size:14px}
+ #collection-confirm div{gap:7px;grid-template-columns:1.18fr 1fr}
+}
+body #ys-collection .collection-status{margin:8px 0;color:#204d44;background:#e6f4ec;padding:9px 12px;border-radius:9px;font:14px/1.4 Arial,sans-serif}
+body #ys-collection .collection-list-head [data-action=browse]{color:#284f5c}
+body #ys-collection .collection-clear:focus-visible,#collection-confirm [data-confirm]:focus-visible{outline-color:#a2482d}
+@media(min-width:701px){
+ body #ys-collection .collection-downloads>div>p{text-align:center;margin:0;min-height:44px;display:grid;align-items:center}
+ body #ys-collection .collection-downloads button{height:auto;min-height:46px}
+ body #ys-collection .collection-downloads>div{grid-template-rows:46px auto}
+ body #ys-collection .collection-tools{container-type:inline-size}
+ @supports(width:1cqi){
+  body #ys-collection .collection-help .trip-import{margin:4px 0 10px calc(100% - 100cqi);width:100cqi;max-width:none;padding-top:12px;border-top:1px solid #e3eaeb}
+  body #ys-collection .collection-help .trip-import ol{display:grid;grid-template-columns:.73fr 1.15fr 1.5fr;column-gap:30px}
+  body #ys-collection .collection-help .trip-import li::marker{font-weight:bold;color:#9e482d}
+  body #ys-collection .collection-help .trip-import p{max-width:none;margin:10px 0 0}
+ }
+}
+@media(min-width:701px) and (max-width:930px){
+ body #ys-collection .collection-downloads>div>p{min-height:44px;margin:2px 0}
+ body #ys-collection .collection-help .trip-import{font-size:13px}
+ body #ys-collection .collection-downloads button{padding-inline:6px;line-height:1.22}
+ body #ys-collection .collection-links{gap:0 10px}
+ body #ys-collection .collection-links a{font-size:12px}
+ body #ys-collection .collection-list-panel article{padding:10px}
+}
+@media(max-width:700px){
+ body.country-page #ys-collection .phone-take-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ body.country-page #ys-collection .phone-quick-share{padding:7px 9px;justify-content:center;min-height:44px;gap:5px}
+ body.country-page #ys-collection .phone-save-shortcut{grid-column:1/-1;grid-row:2;min-height:44px}
+ body.country-page #ys-collection .phone-take-actions .collection-clear{margin:0;padding:6px 8px;font-size:14px;border:1px solid transparent;text-decoration:none}
+ body.country-page #ys-collection .collection-list-head h3{font-size:clamp(17px,5vw,20px)}
+ body.country-page #ys-collection .collection-undo{position:sticky;top:69px;bottom:auto;z-index:2}
+ body.country-page #ys-collection.phone-no-places .collection-undo{top:64px}
+ body.country-page #ys-collection .collection-undo button{min-height:44px}
+}
+@media(max-width:360px){
+ body.country-page #ys-collection .phone-trip-overview{padding-inline:10px}
+ body.country-page #ys-collection .phone-take-actions{gap:5px}
+ body.country-page #ys-collection .phone-quick-share{font-size:13px;padding-inline:5px}
+ body.country-page #ys-collection .phone-take-actions .collection-clear{padding-inline:5px}
+}
+
+#ys-collection .collection-shared{margin-block:5px;border-color:#94bcb5}
+#ys-collection .collection-shared strong{color:#276357;font-size:13px;font-weight:600}

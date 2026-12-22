@@ -300,3 +300,5 @@ body.home-trip .home-chat-more[open]>div{padding-top:12px}
  body.home-trip .home-demo-results>.home-map-help{margin-top:7px}
  body.home-trip .home-demo-results>.home-map-help summary{min-height:19px;line-height:19px;padding:0}
 }
+
+body.home-trip :is(.photo-panel,.country .photo) picture{display:contents}

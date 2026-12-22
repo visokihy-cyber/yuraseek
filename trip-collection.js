@@ -1,10 +1,10 @@
-import {routeOutline} from './trip-outline.js?v=20261222-03';
-import {tripRegions} from './trip-regions.js?v=20261222-03';
-import {enhanceCatalogue} from './trip-catalog.js?v=20261222-03';
-import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-03';
-import {collectionTemplate} from './trip-collection-view.js?v=20261222-03';
-import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-03';
-import {installMobileTrip} from './phone-trip.js?v=20261222-03';
+import {routeOutline} from './trip-outline.js?v=20261222-04';
+import {tripRegions} from './trip-regions.js?v=20261222-04';
+import {enhanceCatalogue} from './trip-catalog.js?v=20261222-04';
+import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-04';
+import {collectionTemplate} from './trip-collection-view.js?v=20261222-04';
+import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-04';
+import {installMobileTrip} from './phone-trip.js?v=20261222-04';
 const region=window.YS_REGION;
 if(region?.places?.length&&tripRegions[region.slug])init();
 function init(){
@@ -121,6 +121,7 @@ function init(){
  function highlightStop(p){
   const card=q('#collection-place-'+p.id);
   if(!card)return;
+  card.tabIndex=-1;card.focus({preventScroll:true});
   card.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   card.classList.add('collection-highlight');
   setTimeout(()=>card.classList.remove('collection-highlight'),1500);
@@ -136,7 +137,57 @@ function init(){
   request++;busy=false;timing=null;road=null;map=null;
   drawOutline();renderList();
  });
- function drawMap(){if(!dialog.open||dialog.classList.contains('phone-no-places')||!ordered.length)return;if(window.YuraMapUnavailable||(!busy&&!window.google?.maps?.Map)){drawOutline();return;}if(!window.google?.maps?.Map){q('#collection-map').innerHTML='<p class="collection-empty">'+(busy?t('Карта загружается…','Loading map…'):t('Карта недоступна. Список и ссылки на маршруты сохранены.','The map is unavailable. You can still use the list and directions.'))+'</p>';return;}if(!map){q('#collection-map').replaceChildren();map=new google.maps.Map(q('#collection-map'),{center:region.center,zoom:10,mapTypeControl:false,streetViewControl:false,fullscreenControl:true,gestureHandling:'cooperative'});}markers.forEach(m=>m.setMap(null));lines.forEach(l=>l.setMap(null));markers=[];lines=[];const bounds=new google.maps.LatLngBounds();const mark=(p,label,color,title)=>{const position={lat:p.lat,lng:p.lon};bounds.extend(position);const marker=new google.maps.Marker({map,position,title,label:{text:label,color:'#fff',fontSize:'12px'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:label.length>1?17:15,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});markers.push(marker);return marker;};ordered.forEach((p,i)=>mark(p,String(i+1),'#294b5a',(i+1)+'. '+p.name).addListener('click',()=>highlightStop(p)));mark(town('start'),state.start===state.end?'A/B':'A','#a85943',t('Старт: ','Start: ')+town('start').name);if(state.start!==state.end)mark(town('end'),'B','#a85943',t('Финиш: ','Finish: ')+town('end').name);
+ let tripZoom=null;
+ function routePins(){
+  const loop=state.start===state.end;
+  const point=(place,order,label,endpoint='',caption='')=>({
+   lat:place.lat,lon:place.lon,place,order,label,endpoint,caption,name:place.name,radius:label.length>1?18:16
+  });
+  const result=[point(town('start'),0,loop?'A/B':'A','start',loop?t('Старт и финиш','Start and finish'):t('Старт','Start'))];
+  ordered.forEach((p,i)=>result.push(point(p,i+1,String(i+1))));
+  if(!loop)result.push(point(town('end'),ordered.length+1,'B','end',t('Финиш','Finish')));
+  return result;
+ }
+ async function selectRoutePin(item){
+  if(document.fullscreenElement&&dialog.contains(document.fullscreenElement)){
+   try{await document.exitFullscreen()}catch{}
+  }
+  if(!dialog.open)return;
+  if(!item.endpoint){highlightStop(item.place);return;}
+  const cities=q('.phone-cities'),field=q('[data-town='+item.endpoint+']');
+  if(cities)cities.open=true;
+  field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});
+ }
+ function drawRoutePins(){
+  if(!map||!dialog.open||!ordered.length)return;
+  const zoom=map.getZoom?.()??10;
+  if(markers.length&&tripZoom===zoom)return;
+  tripZoom=zoom;
+  markers.forEach(m=>m.setMap(null));markers=[];
+  const pins=routePins(),helper=window.YuraMapPins;
+  const sets=helper?helper.cluster(pins,zoom):pins.map(p=>({points:[p]}));
+  for(const set of sets){
+   const n=set.points.length,many=n>1,p=set.points[0];
+   const form=n%100>=11&&n%100<=14?'точек':n%10===1?'точка':n%10>=2&&n%10<=4?'точки':'точек';
+   const title=many?t(n+' '+form+' маршрута рядом',n+' route points nearby'):p.endpoint?p.caption+' · '+p.name:p.label+'. '+p.name;
+   const position=many?helper.center(set):{lat:p.lat,lng:p.lon};
+   const icon=many?{
+    url:helper.groupIcon(),scaledSize:new google.maps.Size(46,34),anchor:new google.maps.Point(23,17),labelOrigin:new google.maps.Point(23,17)
+   }:{path:google.maps.SymbolPath.CIRCLE,scale:p.radius-1,fillColor:p.endpoint?'#a85943':'#294b5a',fillOpacity:1,strokeColor:'#fff',strokeWeight:2};
+   const marker=new google.maps.Marker({map,position,title,icon,label:{text:many?'×'+n:p.label,color:'#fff',fontSize:many?'14px':'12px',fontWeight:'700'}});
+   marker.addListener('click',()=>many?helper.chooseStops(set.points,selectRoutePin):selectRoutePin(p));
+   markers.push(marker);
+  }
+ }
+  function drawMap(){if(!dialog.open||dialog.classList.contains('phone-no-places')||!ordered.length)return;if(window.YuraMapUnavailable||(!busy&&!window.google?.maps?.Map)){drawOutline();return;}if(!window.google?.maps?.Map){q('#collection-map').innerHTML='<p class="collection-empty">'+(busy?t('Карта загружается…','Loading map…'):t('Карта недоступна. Список и ссылки на маршруты сохранены.','The map is unavailable. You can still use the list and directions.'))+'</p>';return;}if(!map){q('#collection-map').replaceChildren();map=new google.maps.Map(q('#collection-map'),{center:region.center,zoom:10,mapTypeControl:false,streetViewControl:false,fullscreenControl:true,gestureHandling:'cooperative',isFractionalZoomEnabled:false});
+ const current=map;
+ map.addListener?.('zoom_changed',()=>{if(current===map)drawRoutePins()});
+ }
+ tripZoom=null;
+ lines.forEach(l=>l.setMap(null));lines=[];
+ const bounds=new google.maps.LatLngBounds();
+ for(const p of routePins())bounds.extend({lat:p.lat,lng:p.lon});
+ drawRoutePins();
  if(road){lines=road.createPolylines({polylineOptions:{strokeColor:'#527281',strokeWeight:4,strokeOpacity:.8}});lines.forEach(l=>{l.setMap(map);l.getPath().forEach(p=>bounds.extend(p));});}else if(ordered.length){lines=[new google.maps.Polyline({map,path:[town('start'),...ordered,town('end')].map(p=>({lat:p.lat,lng:p.lon})),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:.65,strokeColor:'#527281',scale:2},offset:'0',repeat:'12px'}]})];}map.fitBounds(bounds,38);q('.collection-route-note').textContent=routeNote;}
  async function optimize(ticket,groups){
   const manual=Array.isArray(state.manual),reorder=!manual&&groups.length>1;

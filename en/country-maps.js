@@ -183,7 +183,7 @@ function clusterPoints(points,zoom){
  });
  if(regionConfig?.slug)mergeMapCollisions(groups,(a,b,dx,dy)=>{
   const left=a.items.length>1,right=b.items.length>1;
-  const radius=t=>t.items[0].label===activeMapLabel?23:18;
+  const radius=t=>t.items[0].radius??(t.items[0].label===activeMapLabel?23:18);
   if(left&&right)return dx<46&&dy<34;
   if(left||right){
    const r=radius(left?b:a);
@@ -210,12 +210,42 @@ const nearby=get('trip-nearby')||document.createElement('dialog');
   const r=nearby.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)nearby.close();
  });
- function nearbyPlaces(group){
- const dlg=nearby;
+ function nearbyHeader(title){
  const panel=document.createElement('header'),head=document.createElement('h3'),close=document.createElement('button');
-head.id='nearby-heading';head.textContent=ht('Выберите место','Choose a place');
- close.type='button';close.setAttribute('aria-label',ht('Вернуться к карте','Back to map'));close.title=close.getAttribute('aria-label');close.onclick=()=>dlg.close();
- panel.append(head,close);dlg.replaceChildren(panel);
+ head.id='nearby-heading';head.textContent=title;
+ close.type='button';close.setAttribute('aria-label',ht('Вернуться к карте','Back to map'));close.title=close.getAttribute('aria-label');close.onclick=()=>nearby.close();
+ panel.append(head,close);nearby.replaceChildren(panel);
+}
+function nearbyPhoto(button,original){
+ const override=window.YS_CONTENT?.countries?.[regionConfig.slug]?.[original?.id];
+ const file=override?.src||original?.photo;
+ if(!file)return;
+ const image=document.createElement('img');
+ image.src=/pending|placeholder/.test(file)?placeLocator(original):new URL(file.replace(/-(?:960|1600)\.webp$/,'-480.webp'),location.origin+'/').href;
+ image.style.objectPosition=(override?.focusX??original?.photoFocusX??50)+'% '+(override?.focusY??original?.photoFocusY??50)+'%';
+ image.decoding='async';image.alt='';image.loading='lazy';button.append(image);
+}
+function nearbyStops(points,select){
+ nearbyHeader(ht('Точки маршрута','Route stops'));
+ for(const item of points.slice().sort((a,b)=>a.order-b.order)){
+  const box=document.createElement('div'),b=document.createElement('button'),name=document.createElement('span'),meta=document.createElement('small');
+  box.className='nearby-entry';b.className='trip-nearby-place';b.type='button';
+  if(item.endpoint){
+   const badge=document.createElement('strong');badge.className='nearby-endpoint';badge.textContent=item.label;
+   b.append(badge);name.textContent=item.name;meta.textContent=item.caption;
+  }else{
+   nearbyPhoto(b,item.place);
+   name.textContent=item.label+' · '+(item.place.shortName||item.name);
+   meta.textContent=[item.place.time,item.place.walk].filter(Boolean).join(' · ');
+  }
+  name.append(meta);b.append(name);box.append(b);nearby.append(box);
+  b.onclick=()=>{nearby.close();select(item)};
+ }
+ nearby.showModal();nearby.scrollTop=0;
+}
+function nearbyPlaces(group){
+ const dlg=nearby;
+ nearbyHeader(ht('Выберите место','Choose a place'));
  const byPlace=new Map();
  for(const p of [...group.points].sort((a,b)=>a.id-b.id||a.label.localeCompare(b.label))){
   const key=String(p.id);if(!byPlace.has(key))byPlace.set(key,[]);
@@ -224,14 +254,7 @@ head.id='nearby-heading';head.textContent=ht('Выберите место','Choo
  for(const [id,locations] of byPlace){
   const p=locations.find(x=>x.label===id)||locations[0],original=regionConfig.places.find(item=>String(item.id)===id);
   const box=document.createElement('div'),b=document.createElement('button');b.type='button';b.className='trip-nearby-place';box.className='nearby-entry';
-  const override=window.YS_CONTENT?.countries?.[regionConfig.slug]?.[id];
-  const file=override?.src||original?.photo;
-  if(file){
-   const missing=/pending|placeholder/.test(file);
-   const image=document.createElement('img');image.src=missing?placeLocator(original):new URL(file.replace(/-(?:960|1600)\.webp$/,'-480.webp'),location.origin+'/').href;
-   image.style.objectPosition=(override?.focusX??original?.photoFocusX??50)+'% '+(override?.focusY??original?.photoFocusY??50)+'%';
-   image.decoding='async';image.alt='';image.loading='lazy';b.append(image);
-  }
+  nearbyPhoto(b,original);
   const text=document.createElement('span');
   const num=p.label;
  const highlighted=String(p.priority)==='1',saved=isPicked(id);
@@ -257,6 +280,7 @@ function tripMarker(p,picked,many,active){
   return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 34">'+ring+'<rect x="'+(active?4:1)+'" y="4" width="'+(active?38:44)+'" height="26" rx="7" fill="'+(picked?'#126552':'#294b5a')+'" stroke="white" stroke-width="2"/></svg>');
  }
 const top=String(p.priority)==='1';return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="'+(active?'-5 -5 50 50':'0 0 40 40')+'">'+(active?'<circle cx="20" cy="20" r="22.5" stroke="white" fill="none" stroke-width="4"/><circle cx="20" cy="20" r="22.5" stroke="#173b4c" stroke-dasharray="4.3 3.55" stroke-width="2.6" fill="none"/>':'')+(picked?'<circle cx="20" cy="20" r="17" fill="#087d66"/>':YuraExperiences.sectors(p,20,20,17))+'<circle cx="20" cy="20" r="17" fill="none" stroke="'+(top?'#ffce32':'#ffffff')+'" stroke-width="'+(top?5:3)+'"/></svg>');}
+window.YuraMapPins={cluster:clusterPoints,center:groupCenter,chooseStops:nearbyStops,groupIcon:()=>tripMarker(null,false,true,false)};
 let renderedMap='',renderedOn=null;
 function drawGoogle(){if(!googleMap)return;const markersToDraw=normalized();const key=googleMap.getZoom()+'|'+activeMapLabel+'|'+markersToDraw.map(p=>p.label+':'+Number(isPicked(p.id))).join(',');if(renderedOn===googleMap&&renderedMap===key&&googleMarkers.length)return;renderedOn=googleMap;renderedMap=key;googleMarkers.forEach(m=>m.setMap(null));googleMarkers=[];for(const group of clusterPoints(markersToDraw,googleMap.getZoom())){const many=group.points.length>1,p=group.points[0],active=group.points.some(q=>q.label===activeMapLabel),picked=group.points.some(p=>isPicked(p.id));const marker=new google.maps.Marker({map:googleMap,position:groupCenter(group),title:many?clusterTitle(group):p.label+' · '+p.name,opacity:Boolean(regionConfig?.slug)?1:activeMapLabel&&!active&&!many ? .65 : 1,zIndex:active?10000:undefined,label:{text:String(many?'×'+group.points.length:(Boolean(regionConfig?.slug)&&picked?'✓':p.label)),color:'#fff',fontSize:many?'14px':'12px',fontWeight:'700'},icon:{url:Boolean(regionConfig?.slug)?tripMarker(p,picked,many,active):YuraExperiences.icon(p,String(p.priority)==='1'?'#d8ad38':'#fff',2,active||picked),scaledSize:many?new google.maps.Size(46,34):active?new google.maps.Size(46,46):new google.maps.Size(36,36),anchor:many?new google.maps.Point(23,17):active?new google.maps.Point(23,23):new google.maps.Point(18,18),labelOrigin:many?new google.maps.Point(23,17):active?new google.maps.Point(23,23):new google.maps.Point(18,18)}});marker.addListener('click',()=>{if(many&&regionConfig?.slug){nearbyPlaces(group);}else if(many){const b=new google.maps.LatLngBounds();group.points.forEach(p=>b.extend({lat:p.lat,lng:p.lon}));googleMap.fitBounds(b,70);}else openPoint(p.id,p.label);});googleMarkers.push(marker);}}
 function syncSchemeSelection(){for(const mark of schema.querySelectorAll('.mapmark')){const dot=mark.querySelector('.marker-dot');if(!dot)continue;const id=mark.dataset.map||mark.dataset.id,label=mark.dataset.key||mark.querySelector('text')?.textContent.trim()||String(id),chosen=activeMapLabel===label||isPicked(id);let ring=mark.querySelector('.selection-ring');if(!chosen){ring?.remove();continue;}if(!ring){ring=document.createElementNS('http://www.w3.org/2000/svg','circle');ring.setAttribute('class','selection-ring');ring.setAttribute('fill','none');ring.setAttribute('stroke','#254d45');ring.setAttribute('stroke-width','2');ring.setAttribute('stroke-dasharray','3 2');ring.setAttribute('pointer-events','none');ring.setAttribute('cx',dot.getAttribute('cx'));ring.setAttribute('cy',dot.getAttribute('cy'));ring.setAttribute('r',String(Number(dot.getAttribute('r'))+3));mark.append(ring);}}}

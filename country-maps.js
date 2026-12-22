@@ -355,7 +355,7 @@ function availableHotelAreas(){
  if(focus&&focus.zoom>=9&&!pendingGoogleFit&&select.dataset.active!=='scheme'&&(!point||Math.abs(point.lat-focus.lat)+Math.abs(point.lon-focus.lng)>.01))areas.push({key:'area',title:ht('В центре выбранного участка карты','Near the map centre'),center:focus,zoom:Math.max(9,Math.min(14,Math.round(focus.zoom)-1))});
  const title=regionConfig?.title||document.title;
  areas.push({key:'region',title:ht('Весь регион — ','Entire region — ')+title,search:({'south-africa':'South Africa','lofoten':'Lofoten, Norway','basque-country':'Basque Country, Spain','patagonia':'Patagonia','faroe-islands':'Faroe Islands'})[regionConfig?.slug]||title});
- for(const town of (window.YuraHotelTowns||[]))areas.push({key:'town:'+town.id,title:town.name,center:{lat:town.lat,lng:town.lon},zoom:11});
+ for(const town of (window.YuraHotelTowns||[]))areas.push({key:'town:'+town.id,title:town.group?town.name+', '+town.group:town.name,center:{lat:town.lat,lng:town.lon},zoom:11});
  return areas;
 }
 function hotelContext(){return hotelPlaces.find(p=>p.key===hotelArea.value)||hotelPlaces[0];}

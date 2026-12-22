@@ -1,10 +1,10 @@
-import {routeOutline} from './trip-outline.js?v=20261222-01';
-import {tripRegions} from './trip-regions.js?v=20261222-01';
-import {enhanceCatalogue} from './trip-catalog.js?v=20261222-01';
-import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-01';
-import {collectionTemplate} from './trip-collection-view.js?v=20261222-01';
-import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-01';
-import {installMobileTrip} from './phone-trip.js?v=20261222-01';
+import {routeOutline} from './trip-outline.js?v=20261222-02';
+import {tripRegions} from './trip-regions.js?v=20261222-02';
+import {enhanceCatalogue} from './trip-catalog.js?v=20261222-02';
+import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-02';
+import {collectionTemplate} from './trip-collection-view.js?v=20261222-02';
+import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-02';
+import {installMobileTrip} from './phone-trip.js?v=20261222-02';
 const region=window.YS_REGION;
 if(region?.places?.length&&tripRegions[region.slug])init();
 function init(){
@@ -12,10 +12,26 @@ function init(){
  const en=document.documentElement.lang==='en',t=(a,b)=>en?b:a;
  const all=new Map(region.places.map(p=>[String(p.id),p])),access=structuredClone(region.routeAccess||{});
  const config=tripRegions[region.slug],towns=config.towns.map(c=>({...c,name:en?c.en:c.ru})),defaultTown=towns[0].id;
- window.YuraHotelTowns=towns;
- const key='yuraseek-collection-'+region.slug+'-v1';let state={start:defaultTown,end:defaultTown,round:true};try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'));}catch{}
+ const byName=(a,b)=>a.name.localeCompare(b.name,en?'en':'ru');
+ const choices=towns.slice().sort(byName);
+ const countryName=c=>c.country==='cl'?t('Чили','Chile'):c.country==='ar'?t('Аргентина','Argentina'):'';
+ window.YuraHotelTowns=choices.map(c=>({...c,group:countryName(c)}));
+ const option=c=>'<option value="'+c.id+'">'+xml(c.name)+'</option>';
+ const groups=[...new Set(choices.map(countryName))];
+ const townOptions=groups.length>1?groups.map(label=>'<optgroup label="'+xml(label)+'">'+choices.filter(c=>countryName(c)===label).map(option).join('')+'</optgroup>').join(''):choices.map(option).join('');
+ const newTrip=()=>({start:defaultTown,end:defaultTown,round:true,autoStart:true});
+ const key='yuraseek-collection-'+region.slug+'-v1';let state=newTrip();
+ try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(saved&&towns.some(c=>c.id===saved.start))state={...state,...saved,autoStart:saved.autoStart===true};
+ }catch{}
  for(const f of ['start','end'])if(!towns.some(c=>c.id===state[f]))state[f]=defaultTown;if(state.round)state.end=state.start;
  const town=f=>towns.find(c=>c.id===state[f]),read=()=>[...selected].map(String).filter(id=>all.has(id));
+ function suggestStart(){
+  if(!state.autoStart||!state.round||!config.startByPlace)return;
+  const id=config.startByPlace[read()[0]];
+  state.start=state.end=towns.some(c=>c.id===id)?id:defaultTown;
+ }
  const count=n=>n+' '+(en?(n===1?'place':'places'):n%100>=11&&n%100<=14?'мест':n%10===1?'место':n%10>=2&&n%10<=4?'места':'мест');
  let ordered=[],undo=null,map=null,markers=[],lines=[],road=null,timing=null,request=0,roadCount=0,busy=false,previous='',lastTrigger,routeNote='',timer;
  const dialog=document.createElement('dialog');dialog.id='ys-collection';dialog.setAttribute('aria-label',t('Моя поездка','My trip'));dialog.innerHTML=collectionTemplate(t);document.body.append(dialog);const q=s=>dialog.querySelector(s);
@@ -34,7 +50,7 @@ function init(){
  document.getElementById('copy').hidden=true;launch.after(document.getElementById('clear'));
  const clear=document.getElementById('clear');clear.textContent=t('Очистить мою поездку','Clear my trip');
  const confirmation=document.createElement('dialog');confirmation.id='collection-confirm';confirmation.setAttribute('aria-label',t('Очистить мою поездку','Clear my trip'));confirmation.innerHTML='<h3>'+t('Убрать все выбранные места?','Remove all selected places?')+'</h3><p>'+t('Удаление можно отменить.','You can undo this.')+'</p><div><button data-cancel>'+t('Оставить места','Keep places')+'</button><button data-confirm>'+t('Убрать все','Remove all')+'</button></div>';document.body.append(confirmation);confirmation.querySelector('[data-cancel]').onclick=()=>confirmation.close();confirmation.querySelector('[data-confirm]').onclick=()=>{undo=read();
- if(restart){restartUndo={ids:undo,state:{...state},entries:window.YuraAccess?.reset()};state={start:defaultTown,end:defaultTown,round:true};save();}
+ if(restart){restartUndo={ids:undo,state:{...state},entries:window.YuraAccess?.reset()};state=newTrip();save();}
  selected.clear();selectionChanged();confirmation.close();notice(t('Все места убраны.','All places removed.'));};clear.onclick=()=>{if(read().length)confirmation.showModal();};
  let restart=false, restartUndo;
  const toast=document.createElement('div');toast.id='collection-toast';toast.hidden=true;toast.innerHTML='<span role="status" aria-live="polite"></span><button>'+t('Отменить','Undo')+'</button>';document.body.append(toast);toast.querySelector('button').onclick=restore;
@@ -44,13 +60,13 @@ function init(){
  document.addEventListener('click',e=>{const pick=e.target.closest('[data-design-pick]');if(pick){const id=pick.getAttribute('data-design-pick');undo=read();const was=undo.includes(id);(matchMedia('(max-width:700px)').matches ? setTimeout : queueMicrotask)(()=>{if(read().includes(id)===was)return;sync();notice(read().includes(id)?t('Место добавлено в поездку.','Place added to your trip.'):t('Место убрано из поездки.','Place removed from your trip.'));document.dispatchEvent(new CustomEvent('ys:mobile-pick',{detail:{id,added:read().includes(id)}}));});}},true);
  document.addEventListener('change',e=>{const pick=e.target.closest('[data-pick]');if(pick){const id=pick.getAttribute('data-pick');undo=read();const was=undo.includes(id);(matchMedia('(max-width:700px)').matches ? setTimeout : queueMicrotask)(()=>{if(read().includes(id)===was)return;sync();notice(read().includes(id)?t('Место добавлено в поездку.','Place added to your trip.'):t('Место убрано из поездки.','Place removed from your trip.'));document.dispatchEvent(new CustomEvent('ys:mobile-pick',{detail:{id,added:read().includes(id)}}));});}},true);
  new MutationObserver(sync).observe(document.getElementById('selectedCount'),{childList:true,subtree:true,characterData:true});
- window.addEventListener('storage',e=>{if(e.key===region.storageKey||e.key===null){undo=null;restartUndo=null;toast.hidden=true;q('.collection-undo').hidden=true;sync();}if(e.key===key){try{const incoming=JSON.parse(e.newValue||'{}');if(towns.some(c=>c.id===incoming.start)&&towns.some(c=>c.id===incoming.end)){state=incoming;if(dialog.open)update();}}catch{}}});
- function sync(){launch.textContent=t('Моя поездка · ','My trip · ')+count(read().length);const mobile=document.querySelector('#country-mobile-nav [data-pane=selected]');if(mobile)mobile.textContent=t('Моя поездка · ','My trip · ')+read().length;const signature=read().sort().join('|');if(signature!==previous){previous=signature;if(dialog.open)update();}}
+ window.addEventListener('storage',e=>{if(e.key===region.storageKey||e.key===null){undo=null;restartUndo=null;toast.hidden=true;q('.collection-undo').hidden=true;sync();}if(e.key===key||e.key===null){try{const incoming=e.newValue?JSON.parse(e.newValue):newTrip();if(towns.some(c=>c.id===incoming.start)&&towns.some(c=>c.id===incoming.end)){state=incoming;suggestStart();if(dialog.open)update();}}catch{}}});
+ function sync(){suggestStart();launch.textContent=t('Моя поездка · ','My trip · ')+count(read().length);const mobile=document.querySelector('#country-mobile-nav [data-pane=selected]');if(mobile)mobile.textContent=t('Моя поездка · ','My trip · ')+read().length;const signature=read().sort().join('|');if(signature!==previous){previous=signature;if(dialog.open)update();}}
  function touched(){if(read().length)try{localStorage.setItem('ys-recent:'+region.storageKey,String(Date.now()));}catch{}}
  function open(){if(read().length)document.dispatchEvent(new CustomEvent('ys:map-needed'));track('open_trip');if(matchMedia('(max-width:700px)').matches)touched();lastTrigger=document.activeElement;dialog.showModal();dialog.scrollTop=0;q('.collection-list-panel').scrollTop=0;document.body.style.overflow='hidden';toast.hidden=true;q('.collection-undo').hidden=true;update();}
  launch.onclick=open;const mobile=document.querySelector('#country-mobile-nav [data-pane=selected]');if(mobile)mobile.onclick=open;
  dialog.addEventListener('close',()=>{q('.collection-help').open=false;request++;busy=false;document.body.style.overflow='';lastTrigger?.focus({preventScroll:true});});
- dialog.addEventListener('change',e=>{if(e.target.dataset.town){state[e.target.dataset.town]=e.target.value;if(e.target.dataset.town==='end')state.round=state.end===state.start;else if(state.round)state.end=state.start;save();update();}if(e.target.hasAttribute('data-round')){state.round=e.target.checked;if(state.round)state.end=state.start;save();update();}});
+ dialog.addEventListener('change',e=>{if(e.target.dataset.town){state.autoStart=false;state[e.target.dataset.town]=e.target.value;if(e.target.dataset.town==='end')state.round=state.end===state.start;else if(state.round)state.end=state.start;save();update();}if(e.target.hasAttribute('data-round')){state.autoStart=false;state.round=e.target.checked;if(state.round)state.end=state.start;save();update();}});
  dialog.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.move){const i=ordered.findIndex(p=>String(p.id)===b.dataset.move),j=i+Number(b.dataset.direction);if(j<0||j>=ordered.length)return;[ordered[i],ordered[j]]=[ordered[j],ordered[i]];state.manual=ordered.map(p=>String(p.id));const moved=b.dataset.move,direction=b.dataset.direction;save();update();const target=q('#collection-place-'+moved);if(target){const focus=target.querySelector('[data-direction="'+direction+'"]:not(:disabled)')||target.querySelector('[data-move]:not(:disabled)');focus?.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'})}return;}if(b.dataset.remove){undo=read();if(selected.delete(b.dataset.remove))track('remove_place');selectionChanged();notice(t('Место убрано из поездки.','Place removed.'));return;}switch(b.dataset.action){case 'copy':copyList();break;case 'clear':if(read().length)confirmation.showModal();break;case 'auto':state.manual=null;save();update();break;case 'close':dialog.close();break;case 'browse':dialog.close();only.checked=false;only.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#country-mobile-nav [data-pane=list]')?.click();document.getElementById('cards').scrollIntoView({block:'start'});break;case 'undo':restore();break;case 'list':download('html',listFile(ordered,town('start'),town('end'),access,en,region.title),'text/html');break;case 'kml':download('kml',kmlFile(ordered,town('start'),town('end'),access,en,region.title),'application/vnd.google-earth.kml+xml');break;}});
  function listText(){return [t('Моя поездка — ','My trip — ')+region.title,t('Начало: ','Start: ')+town('start').name,t('Окончание: ','Finish: ')+town('end').name,...ordered.map((p,i)=>{const l=placeLinks(p,access);return (i+1)+'. '+p.name+'\n'+t('Место: ','Place: ')+l.place+'\n'+(l.parking?accessCaption(access[p.id],t)+': '+l.parking+(access[p.id]?.partialDrive&&l.note?'\n'+l.note:''):t('Подъезд не указан.','No access point listed.'));})].join('\n\n');}
  async function copyList(){const body=listText();try{await navigator.clipboard.writeText(body);track('copy_list');status(t('Список скопирован. Его можно вставить в сообщение.','List copied. Paste it into a note or message.'));}catch{download('txt',body,'text/plain');status(t('Копирование недоступно — список со ссылками скачан текстовым файлом.','Clipboard unavailable — downloaded the list as a text file.'));}}
@@ -70,11 +86,12 @@ function init(){
   if(focus)q('select[data-entry-for="'+focus+'"]')?.focus({preventScroll:true});
  });
  function update(){
+  suggestStart();
   status('');request++;busy=false;road=null;timing=null;ordered=orderPlaces(read().map(tripItem),town('start'),town('end'));if(Array.isArray(state.manual)){const ids=[...new Set([...state.manual,...ordered.map(p=>String(p.id))])].filter(id=>read().includes(id));ordered=ids.map(tripItem);}
   const groups=groupRoadStops(ordered,access,Array.isArray(state.manual));
   roadCount=groups.length;
   ordered=groups.flat();
-  routeNote=t('Пунктир показывает предварительный порядок остановок.','Dashes show the provisional order of stops.');for(const f of ['start','end']){q('[data-town='+f+']').innerHTML=towns.map(c=>'<option value="'+c.id+'">'+xml(c.name)+'</option>').join('');q('[data-town='+f+']').value=state[f];}q('[data-round]').checked=state.round;busy=!!ordered.length&&!window.YuraMapUnavailable&&roadCount<=25;if(busy)optimize(request,groups);else renderList();
+  routeNote=t('Пунктир показывает предварительный порядок остановок.','Dashes show the provisional order of stops.');for(const f of ['start','end']){const field=q('[data-town='+f+']');if(!field.options.length)field.innerHTML=townOptions;q('[data-town='+f+']').value=state[f];}q('[data-round]').checked=state.round;busy=!!ordered.length&&!window.YuraMapUnavailable&&roadCount<=25;if(busy)optimize(request,groups);else renderList();
   drawMap();
  }
  function driveLeg(i){
@@ -94,7 +111,7 @@ function init(){
   const byBoat=ordered.some(p=>accessType(access[p.id])==='pier');
   const partial=ordered.some(p=>access[p.id]?.partialDrive);
   const note=busy||timing?.total!=null?
-   partial?t('В расчёт входит только дорога между метками на карте.','Times cover only the drive between pins on the map.'):
+   partial?t('Время в пути указано до конца маршрута на карте. Как проехать дальше, читайте в описании остановки.','Driving times cover the mapped part of the route. See the stop description for the rest of the journey.'):
    byBoat?t('После прибытия к причалу добавьте время на переправу или экскурсию.','Allow extra time for boat trips and visits after you reach the dock.'):
     t('Без остановок, осмотра мест и пробок.','Excludes stops, visits and traffic.'):
    roadCount>25?t('Можно рассчитать до 25 остановок на машине. Все места останутся в списке.','Driving estimates cover up to 25 stops. All your places stay on the list.'):t('Можно открыть маршрут к каждой остановке.','You can still get directions to each stop.');
@@ -139,9 +156,10 @@ function init(){
     const c=coordinate(a.query);
     return a.placeId?'places/'+a.placeId:c?{lat:c.lat,lng:c.lon}:a.query;
    };
+   const endpoint=c=>coordinate(c.query)?{lat:c.lat,lng:c.lon}:c.query;
    const response=await Promise.race([
     Route.computeRoutes({
-     origin:town('start').query,destination:town('end').query,
+     origin:endpoint(town('start')),destination:endpoint(town('end')),
      intermediates:groups.map(([p])=>({location:location(p)})),
      travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',
      optimizeWaypointOrder:reorder,
@@ -189,7 +207,7 @@ function init(){
        [heading.textContent,detail.textContent,button.textContent]=original;
      },{once:true});
      confirmation.showModal();
-   }else{window.YuraAccess?.reset();state={start:defaultTown,end:defaultTown,round:true};save();}
+   }else{window.YuraAccess?.reset();state=newTrip();save();}
  }
  const restoreTrip=history.state?.ysPhoneSheet===dialog.id;
  const earlyTap=mobile?.getAttribute('aria-pressed')==='true';

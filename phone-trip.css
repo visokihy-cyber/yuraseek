@@ -33,7 +33,7 @@ body #ys-collection .phone-cities select{width:100%;text-overflow:ellipsis}
 body #ys-collection .phone-cities .collection-towns.long-town{grid-template-columns:minmax(0,1fr);gap:6px}
 body #ys-collection .collection-workspace{display:block;height:auto;min-height:0}
 body #ys-collection .collection-map-panel{height:auto;display:block}
-body #ys-collection #collection-map{height:clamp(135px,22dvh,200px);min-height:0}
+body #ys-collection #collection-map{height:clamp(182px,26vh,242px);height:clamp(182px,26svh,242px);min-height:0}
 body #ys-collection .collection-route-note{font-size:11px;line-height:1.4;padding:4px 12px}
 body #ys-collection .collection-city-credit{display:block;font-size:10px;padding:0 12px}
 body #ys-collection .collection-list-panel{padding:10px 12px 6px}

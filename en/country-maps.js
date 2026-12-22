@@ -216,6 +216,9 @@ function clusterPoints(points,zoom){
   const sin=Math.sin(p.lat*Math.PI/180);
   return {x:(p.lon+180)/360*scale,y:(.5-Math.log((1+sin)/(1-sin))/(4*Math.PI))*scale,scale,items:[p]};
  });
+ return clusterOnScreen(groups,scale);
+}
+function clusterOnScreen(groups,scale){
  if(regionConfig?.slug)mergeMapCollisions(groups,(a,b,dx,dy)=>{
   const left=a.items.length>1,right=b.items.length>1;
   const radius=t=>t.items[0].radius??(t.items[0].label===activeMapLabel?23:18);
@@ -315,7 +318,7 @@ function tripMarker(p,picked,many,active){
   return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 34">'+ring+'<rect x="'+(active?4:1)+'" y="4" width="'+(active?38:44)+'" height="26" rx="7" fill="'+(picked?'#126552':'#294b5a')+'" stroke="white" stroke-width="2"/></svg>');
  }
 const top=String(p.priority)==='1';return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="'+(active?'-5 -5 50 50':'0 0 40 40')+'">'+(active?'<circle cx="20" cy="20" r="22.5" stroke="white" fill="none" stroke-width="4"/><circle cx="20" cy="20" r="22.5" stroke="#173b4c" stroke-dasharray="4.3 3.55" stroke-width="2.6" fill="none"/>':'')+(picked?'<circle cx="20" cy="20" r="17" fill="#087d66"/>':YuraExperiences.sectors(p,20,20,17))+'<circle cx="20" cy="20" r="17" fill="none" stroke="'+(top?'#ffce32':'#ffffff')+'" stroke-width="'+(top?5:3)+'"/></svg>');}
-window.YuraMapPins={cluster:clusterPoints,center:groupCenter,chooseStops:nearbyStops,groupIcon:()=>tripMarker(null,false,true,false)};
+window.YuraMapPins={cluster:clusterPoints,clusterOnScreen,center:groupCenter,chooseStops:nearbyStops,groupIcon:()=>tripMarker(null,false,true,false)};
 let renderedMap='',renderedOn=null;
 function drawGoogle(){if(!googleMap)return;const markersToDraw=normalized();const key=googleMap.getZoom()+'|'+activeMapLabel+'|'+markersToDraw.map(p=>p.label+':'+Number(isPicked(p.id))).join(',');if(renderedOn===googleMap&&renderedMap===key&&googleMarkers.length)return;renderedOn=googleMap;renderedMap=key;googleMarkers.forEach(m=>m.setMap(null));googleMarkers=[];for(const group of clusterPoints(markersToDraw,googleMap.getZoom())){const many=group.points.length>1,p=group.points[0],active=group.points.some(q=>q.label===activeMapLabel),picked=group.points.some(p=>isPicked(p.id));const marker=new google.maps.Marker({map:googleMap,position:groupCenter(group),title:many?clusterTitle(group):p.label+' · '+p.name,opacity:Boolean(regionConfig?.slug)?1:activeMapLabel&&!active&&!many ? .65 : 1,zIndex:active?10000:undefined,label:{text:String(many?'×'+group.points.length:(Boolean(regionConfig?.slug)&&picked?'✓':p.label)),color:'#fff',fontSize:many?'14px':'12px',fontWeight:'700'},icon:{url:Boolean(regionConfig?.slug)?tripMarker(p,picked,many,active):YuraExperiences.icon(p,String(p.priority)==='1'?'#d8ad38':'#fff',2,active||picked),scaledSize:many?new google.maps.Size(46,34):active?new google.maps.Size(46,46):new google.maps.Size(36,36),anchor:many?new google.maps.Point(23,17):active?new google.maps.Point(23,23):new google.maps.Point(18,18),labelOrigin:many?new google.maps.Point(23,17):active?new google.maps.Point(23,23):new google.maps.Point(18,18)}});marker.addListener('click',()=>{if(many&&regionConfig?.slug){nearbyPlaces(group);}else if(many){const b=new google.maps.LatLngBounds();group.points.forEach(p=>b.extend({lat:p.lat,lng:p.lon}));googleMap.fitBounds(b,70);}else openPoint(p.id,p.label);});googleMarkers.push(marker);}}
 function syncSchemeSelection(){for(const mark of schema.querySelectorAll('.mapmark')){const dot=mark.querySelector('.marker-dot');if(!dot)continue;const id=mark.dataset.map||mark.dataset.id,label=mark.dataset.key||mark.querySelector('text')?.textContent.trim()||String(id),chosen=activeMapLabel===label||isPicked(id);let ring=mark.querySelector('.selection-ring');if(!chosen){ring?.remove();continue;}if(!ring){ring=document.createElementNS('http://www.w3.org/2000/svg','circle');ring.setAttribute('class','selection-ring');ring.setAttribute('fill','none');ring.setAttribute('stroke','#254d45');ring.setAttribute('stroke-width','2');ring.setAttribute('stroke-dasharray','3 2');ring.setAttribute('pointer-events','none');ring.setAttribute('cx',dot.getAttribute('cx'));ring.setAttribute('cy',dot.getAttribute('cy'));ring.setAttribute('r',String(Number(dot.getAttribute('r'))+3));mark.append(ring);}}}
@@ -389,8 +392,16 @@ get('hotelCalendarDays').addEventListener('keydown',e=>{
  focusHotelDay(next);
  get('hotelCalendarDays').querySelector(':focus')?.scrollIntoView?.({block:'nearest'});
 });
-get('hotelDialog').addEventListener('keydown',e=>{if(e.key==='Escape'&&!get('hotelCalendar').hidden){e.preventDefault();e.stopPropagation();closeHotelCalendar();get(hotelDatePart==='start'?'hotelStartButton':'hotelEndButton').focus();}});
-get('hotelDialog').addEventListener('close',closeHotelCalendar);
+const dismissHotelCalendar=()=>{
+ closeHotelCalendar();
+ if(get('hotelDialog').open)get(hotelDatePart==='start'?'hotelStartButton':'hotelEndButton').focus({preventScroll:true});
+};
+get('hotelDialog').addEventListener('keydown',e=>{if(e.key==='Escape'&&!get('hotelCalendar').hidden){e.preventDefault();e.stopPropagation();dismissHotelCalendar();}});
+get('hotelDialog').addEventListener('cancel',e=>{if(!get('hotelCalendar').hidden){e.preventDefault();dismissHotelCalendar();}});
+get('hotelCalendar').addEventListener('ys:dismiss',dismissHotelCalendar);
+get('hotelDialog').addEventListener('close',()=>{if(!get('hotelDialog').open)closeHotelCalendar()});
+get('hotelDialog').addEventListener('ys:restore',()=>openHotelSearch(true));
+get('hotelCalendar').addEventListener('ys:restore',()=>{if(get('hotelDialog').open)openHotelCalendar(hotelDatePart)});
 get('hotelDialog').addEventListener('click',e=>{if(!e.target.closest('#hotelCalendar,.hotel-dates')&&!e.target.matches('[data-hotel-day]'))closeHotelCalendar()});
 const hotelEn=document.documentElement.lang==='en',ht=(ru,en)=>hotelEn?en:ru;
 const hotelForm=get('hotelSearch'),hotelFields=hotelForm.elements;
@@ -494,12 +505,12 @@ function refreshHotelAreas(){
  prepareHotelSearch();
 }
 document.addEventListener('ys:hotel-areas',()=>{if(get('hotelDialog').open)refreshHotelAreas()});
-function openHotelSearch(){
+function openHotelSearch(restoring=false){
  refreshHotelAreas();
  if(!hotelFields.checkin.value)loadHotelDates();
  ensureHotelRange();closeHotelCalendar();prepareHotelSearch();
  get('hotelDialog').showModal();get('hotelDialog').scrollTop=0;
- hotelEvent('hotel_search');
+ if(!restoring)hotelEvent('hotel_search');
 }
 function hotelButton(){
  const button=get('map-hotels');
@@ -595,9 +606,12 @@ document.body.insertAdjacentHTML('beforeend','<dialog id="ys-photo-viewer" aria-
 const photoViewer=get('ys-photo-viewer');
 const photoStage=photoViewer.querySelector('.ys-photo-stage');
 const photoCredit=photoViewer.querySelector('.ys-photo-credit');
+let lastPhotoButton;
+photoViewer.addEventListener('ys:restore',()=>{if(lastPhotoButton?.isConnected)viewFullPhoto(lastPhotoButton)});
 function viewFullPhoto(button){
  const card=button.closest('.card'), source=card.querySelector('.photo img');
  if(!source || photoViewer.open)return;
+ lastPhotoButton=button;
  const item=all.find(p=>String(p.id)===button.dataset.openPlace);
  get('ys-photo-title').textContent=item?.shortName||card.querySelector('h3')?.textContent||source.alt;
  const image=new Image();
@@ -1053,6 +1067,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&routePicking&&!docu
 
 document.addEventListener('yura:clear-map-point',()=>{activeMapLabel=null;sync(false);});
 document.addEventListener('yura:show-pane',e=>mobilePane(e.detail));
+document.addEventListener('ys:browse-places',event=>{
+ event.preventDefault();
+ setPaneAddress('list');
+ mobilePane('list',get('cards'),false);
+});
 document.addEventListener('yura:route-to',e=>{setRouteEndpoint('destination',String(e.detail.key||e.detail.id));if(get('placeDialog').open)get('placeDialog').close();get('routeDialog').showModal();});
 document.addEventListener('yura:route-from',e=>{setRouteEndpoint('origin',String(e.detail.key||e.detail.id));if(get('placeDialog').open)get('placeDialog').close();get('routeDialog').showModal();});
 sync(false);

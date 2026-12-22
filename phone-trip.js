@@ -275,54 +275,67 @@ const mapRoute = document.getElementById('map-route');
   return () => refresh();
 }
 
-// A phone's Back command dismisses the most recent trip or place sheet.
+// On a phone, Back dismisses one calendar or dialog at a time.
 // Use the current URL so filters, map selection and scroll position survive.
 function supportBack(trip,phone) {
-  const dialogs = [trip, document.getElementById('trip-nearby'),document.getElementById('placeDialog'),document.getElementById('collection-confirm'),document.getElementById('ys-photo-viewer')].filter(Boolean);
-  const key='ysPhoneSheet';
-  let pending=false, hadSheet=Boolean(history.state?.[key]);
-  function watch() {
-    if(pending || (!phone.matches && !history.state?.[key]))return;
-    const open=dialogs.filter(d=>d.open);
-    const last=open.at(-1);
-    const id=history.state?.[key];
-    hadSheet=!!(last||id);
-    if(last && last.id!==id) {
-      if(id && !open.some(d=>d.id===id)) history.replaceState({...history.state,[key]:last.id},'');
-      else history.pushState({...history.state,[key]:last.id},'');
-    } else if(!last && id) {
+  const get=id=>document.getElementById(id);
+  const dialogs=[trip,...['trip-nearby','placeDialog','hotelDialog','routeDialog','collection-confirm','ys-photo-viewer','copyDialog'].map(get)].filter(Boolean);
+  const calendar=get('hotelCalendar'),hotel=get('hotelDialog');
+  const key='ysPhoneSheet',chain='ysPhoneSheets';
+  const visible=()=>{
+    const stack=dialogs.filter(d=>d.open);
+    if(hotel?.open&&calendar&&!calendar.hidden)stack.push(calendar);
+    return stack;
+  };
+  const dismiss=d=>d===calendar?d.dispatchEvent(new Event('ys:dismiss')):d.close();
+  const saved=()=>history.state?.[key]?(history.state[chain]||[history.state[key]]):[];
+  let pending=false;
+  function watch(){
+    if(pending||(!phone.matches&&!history.state?.[key]))return;
+    const before=saved(),after=visible().map(d=>d.id);
+    // Closing a child returns to its parent. Closing both skips the child.
+    if(before.length>after.length){
       pending=true;
-      history.back();
+      history.go(after.length-before.length);
+      return;
+    }
+    const state=ids=>({...history.state,[key]:ids.at(-1),[chain]:ids});
+    // A group of markers may open a place or a route in the same gesture.
+    if(before.length&&before.some((id,i)=>id!==after[i])){
+      history.replaceState(state(after.slice(0,before.length)),'');
+    }
+    for(let i=before.length;i<after.length;i++){
+      history.pushState(state(after.slice(0,i+1)),'');
     }
   }
-  function onPop() {
-    if(!pending && !phone.matches && !history.state?.[key] && !hadSheet)return;
-    pending=false;
-    const id=history.state?.[key];
-    hadSheet=Boolean(id);
-    for (const d of [...dialogs].reverse()) {
-      if (d.id===id) break;
-      if (d.open) d.close();
+  function onPop(){
+    if(pending){
+      pending=false;
+      watch();
+      return;
+    }
+    const open=visible(),ids=saved();
+    let common=0;
+    while(common<open.length&&ids[common]===open[common].id)common++;
+    for(const node of open.slice(common).reverse())dismiss(node);
+    // Forward reopens the existing view without recording another search or trip.
+    for(const id of ids.slice(common)){
+      const node=get(id);
+      if(!node)break;
+      if(node===calendar||node===hotel||node===trip||id==='ys-photo-viewer'){
+        node.dispatchEvent(new Event('ys:restore'));
+      }else if(dialogs.includes(node)&&!node.open&&node.childElementCount){
+        node.showModal();
+      }
     }
   }
-  const observer=new MutationObserver(() => {
-    const id=history.state?.[key];
-    if(id && dialogs.some(d=>d.id===id&&!d.open) && dialogs.some(d=>d.open) && ['collection-confirm','ys-photo-viewer'].includes(id)) {
-      if(!pending){pending=true;history.back();}
-    } else watch();
-  });
-  dialogs.forEach(d=>observer.observe(d,{attributes:true,attributeFilter:['open']}));
+  const observer=new MutationObserver(watch);
+  for(const d of dialogs)observer.observe(d,{attributes:true,attributeFilter:['open']});
+  if(calendar)observer.observe(calendar,{attributes:true,attributeFilter:['hidden']});
   window.addEventListener('popstate',onPop);
-  phone.addEventListener('change',()=>{
-    if (!phone.matches || pending) return;
-    for (const sheet of dialogs) {
-      if (!sheet.open || sheet.id===history.state?.[key]) continue;
-      if (sheet.id==='ys-collection' && history.state?.[key]==='collection-confirm') continue;
-      if (sheet.id==='placeDialog' && history.state?.[key]==='ys-photo-viewer') continue;
-      history.pushState({...history.state,[key]:sheet.id},'');
-      hadSheet=true;
-    }
-  });
+  phone.addEventListener('change',watch);
+  if(saved()[0]===hotel?.id)onPop();
+  else if(visible().length)watch();
 }
 
 // Keep native user activation by making share the first asynchronous operation.

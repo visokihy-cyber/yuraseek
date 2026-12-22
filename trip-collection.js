@@ -1,10 +1,10 @@
-import {routeOutline} from './trip-outline.js?v=20261222-10';
-import {tripRegions} from './trip-regions.js?v=20261222-10';
-import {enhanceCatalogue} from './trip-catalog.js?v=20261222-10';
-import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-10';
-import {collectionTemplate} from './trip-collection-view.js?v=20261222-10';
-import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-10';
-import {installMobileTrip} from './phone-trip.js?v=20261222-10';
+import {routeOutline} from './trip-outline.js?v=20261222-11';
+import {tripRegions} from './trip-regions.js?v=20261222-11';
+import {enhanceCatalogue} from './trip-catalog.js?v=20261222-11';
+import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-11';
+import {collectionTemplate} from './trip-collection-view.js?v=20261222-11';
+import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-11';
+import {installMobileTrip} from './phone-trip.js?v=20261222-11';
 const region=window.YS_REGION;
 if(region?.places?.length)init();
 function init(){
@@ -71,11 +71,26 @@ function init(){
  window.addEventListener('storage',e=>{if(e.key===region.storageKey||e.key===null){undo=null;restartUndo=null;toast.hidden=true;q('.collection-undo').hidden=true;sync();}if(e.key===key||e.key===null){try{const incoming=e.newValue?JSON.parse(e.newValue):newTrip();if(validSettings(incoming)){state=incoming;suggestStart();if(dialog.open)update();}}catch{}}});
  function sync(){suggestStart();launch.textContent=t('Моя поездка · ','My trip · ')+count(read().length);const mobile=document.querySelector('#country-mobile-nav [data-pane=selected]');if(mobile)mobile.textContent=t('Моя поездка · ','My trip · ')+read().length;const signature=read().sort().join('|');if(signature!==previous){previous=signature;if(dialog.open)update();}}
  function touched(){if(read().length)try{localStorage.setItem('ys-recent:'+region.storageKey,String(Date.now()));}catch{}}
- function open(){if(read().length)document.dispatchEvent(new CustomEvent('ys:map-needed'));track('open_trip');if(matchMedia('(max-width:700px)').matches)touched();lastTrigger=document.activeElement;dialog.showModal();dialog.scrollTop=0;q('.collection-list-panel').scrollTop=0;document.body.style.overflow='hidden';toast.hidden=true;q('.collection-undo').hidden=true;update();}
+ dialog.addEventListener('ys:restore',()=>open(true));
+ function open(restoring=false){if(read().length)document.dispatchEvent(new CustomEvent('ys:map-needed'));if(restoring!==true)track('open_trip');if(matchMedia('(max-width:700px)').matches)touched();lastTrigger=document.activeElement;dialog.showModal();dialog.scrollTop=0;q('.collection-list-panel').scrollTop=0;document.body.style.overflow='hidden';toast.hidden=true;q('.collection-undo').hidden=true;update();}
+ function browsePlaces(){
+  lastTrigger=null;
+  dialog.close();
+  if(only.checked){only.checked=false;only.dispatchEvent(new Event('change',{bubbles:true}));}
+  const cards=document.getElementById('cards');
+  const show=()=>{
+   if(dialog.open)return;
+   if(document.dispatchEvent(new CustomEvent('ys:browse-places',{cancelable:true})))cards.scrollIntoView({behavior:'instant',block:'start'});
+   cards.tabIndex=-1;
+   cards.focus({preventScroll:true});
+  };
+  if(history.state?.ysPhoneSheet)window.addEventListener('popstate',show,{once:true});
+  else show();
+ }
  launch.onclick=open;const mobile=document.querySelector('#country-mobile-nav [data-pane=selected]');if(mobile)mobile.onclick=open;
- dialog.addEventListener('close',()=>{q('.collection-help').open=false;request++;busy=false;document.body.style.overflow='';lastTrigger?.focus({preventScroll:true});});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;q('.collection-help').open=false;request++;busy=false;document.body.style.overflow='';lastTrigger?.focus({preventScroll:true});});
  dialog.addEventListener('change',e=>{if(e.target.dataset.town){state.autoStart=false;state[e.target.dataset.town]=e.target.value;if(e.target.dataset.town==='end')state.round=state.end===state.start;else if(state.round)state.end=state.start;save();update();}if(e.target.hasAttribute('data-round')){state.autoStart=false;state.round=e.target.checked;if(state.round)state.end=state.start;save();update();}});
- dialog.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.move){const i=ordered.findIndex(p=>String(p.id)===b.dataset.move),j=i+Number(b.dataset.direction);if(j<0||j>=ordered.length)return;[ordered[i],ordered[j]]=[ordered[j],ordered[i]];state.manual=ordered.map(p=>String(p.id));const moved=b.dataset.move,direction=b.dataset.direction;save();update();const target=q('#collection-place-'+moved);if(target){const focus=target.querySelector('[data-direction="'+direction+'"]:not(:disabled)')||target.querySelector('[data-move]:not(:disabled)');focus?.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'})}return;}if(b.dataset.remove){undo=read();if(selected.delete(b.dataset.remove))track('remove_place');selectionChanged();notice(t('Место убрано из поездки.','Place removed.'));return;}switch(b.dataset.action){case 'copy':copyList();break;case 'clear':if(read().length)confirmation.showModal();break;case 'auto':state.manual=null;save();update();break;case 'close':dialog.close();break;case 'browse':dialog.close();only.checked=false;only.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#country-mobile-nav [data-pane=list]')?.click();document.getElementById('cards').scrollIntoView({block:'start'});break;case 'undo':restore();break;case 'list':download('html',listFile(ordered,town('start'),town('end'),access,en,region.title),'text/html');break;case 'kml':download('kml',kmlFile(ordered,town('start'),town('end'),access,en,region.title),'application/vnd.google-earth.kml+xml');break;}});
+ dialog.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.move){const i=ordered.findIndex(p=>String(p.id)===b.dataset.move),j=i+Number(b.dataset.direction);if(j<0||j>=ordered.length)return;[ordered[i],ordered[j]]=[ordered[j],ordered[i]];state.manual=ordered.map(p=>String(p.id));const moved=b.dataset.move,direction=b.dataset.direction;save();update();const target=q('#collection-place-'+moved);if(target){const focus=target.querySelector('[data-direction="'+direction+'"]:not(:disabled)')||target.querySelector('[data-move]:not(:disabled)');focus?.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'})}return;}if(b.dataset.remove){undo=read();if(selected.delete(b.dataset.remove))track('remove_place');selectionChanged();notice(t('Место убрано из поездки.','Place removed.'));return;}switch(b.dataset.action){case 'copy':copyList();break;case 'clear':if(read().length)confirmation.showModal();break;case 'auto':state.manual=null;save();update();break;case 'close':dialog.close();break;case 'browse':browsePlaces();break;case 'undo':restore();break;case 'list':download('html',listFile(ordered,town('start'),town('end'),access,en,region.title),'text/html');break;case 'kml':download('kml',kmlFile(ordered,town('start'),town('end'),access,en,region.title),'application/vnd.google-earth.kml+xml');break;}});
  function listText(){return [t('Моя поездка — ','My trip — ')+region.title,...(direct?[]:[t('Начало: ','Start: ')+town('start').name,t('Окончание: ','Finish: ')+town('end').name]),...ordered.map((p,i)=>{const l=placeLinks(p,access);return (i+1)+'. '+p.name+'\n'+t('Место: ','Place: ')+l.place+'\n'+(l.parking?accessCaption(access[p.id],t)+': '+l.parking+(access[p.id]?.partialDrive&&l.note?'\n'+l.note:''):t('Подъезд не указан.','No access point listed.'));})].join('\n\n');}
  async function copyList(){const body=listText();try{await navigator.clipboard.writeText(body);track('copy_list');status(t('Список скопирован. Его можно вставить в сообщение.','List copied. Paste it into a note or message.'));}catch{download('txt',body,'text/plain');status(t('Копирование недоступно — список со ссылками скачан текстовым файлом.','Clipboard unavailable — downloaded the list as a text file.'));}}
  function download(ext,body,type){const blob=new Blob([body],{type:type+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='YuraSeek-'+region.slug+'-places.'+ext;a.click();if(ext==='kml')track('download_points');setTimeout(()=>URL.revokeObjectURL(url),30000);status(t('Файл скачан.','File downloaded.'));}
@@ -140,7 +155,13 @@ function init(){
   const target=q('#collection-map');map=null;
   routeNote=direct&&ordered.length<2?'':t('На схеме показаны сами места. Пунктир соединяет их в порядке посещения.','The map shows the places themselves. Dashes connect them in visiting order.');
   q('.collection-route-note').textContent=routeNote;
-  const choose=routeOutline(target,region.outline,ordered,town('start'),town('end'),routeNote,i=>{choose(i);highlightStop(ordered[i])});
+  const helper=window.YuraMapPins;
+  const ui=helper?.clusterOnScreen?{
+   pins:routePins(),title:routePinTitle,cluster:helper.clusterOnScreen,
+   choose:points=>points.length>1?helper.chooseStops(points,open):open(points[0])
+  }:null;
+  const choose=routeOutline(target,region.outline,ordered,town('start'),town('end'),routeNote,i=>{choose(i);highlightStop(ordered[i])},ui);
+  function open(item){choose(item.order-1);selectRoutePin(item);}
  }
  document.addEventListener('ys:map-unavailable',()=>{
   if(!dialog.open||!ordered.length)return;
@@ -168,6 +189,11 @@ function init(){
   if(cities)cities.open=true;
   field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});
  }
+ function routePinTitle(points){
+   const n=points.length,many=n>1,p=points[0];
+   const form=n%100>=11&&n%100<=14?'точек':n%10===1?'точка':n%10>=2&&n%10<=4?'точки':'точек';
+   return many?t(n+' '+form+' маршрута рядом',n+' route points nearby'):p.endpoint?p.caption+' · '+p.name:p.label+'. '+p.name;
+ }
  function drawRoutePins(){
   if(!map||!dialog.open||!ordered.length)return;
   const zoom=map.getZoom?.()??10;
@@ -178,8 +204,7 @@ function init(){
   const sets=helper?helper.cluster(pins,zoom):pins.map(p=>({points:[p]}));
   for(const set of sets){
    const n=set.points.length,many=n>1,p=set.points[0];
-   const form=n%100>=11&&n%100<=14?'точек':n%10===1?'точка':n%10>=2&&n%10<=4?'точки':'точек';
-   const title=many?t(n+' '+form+' маршрута рядом',n+' route points nearby'):p.endpoint?p.caption+' · '+p.name:p.label+'. '+p.name;
+   const title=routePinTitle(set.points);
    const position=many?helper.center(set):{lat:p.lat,lng:p.lon};
    const icon=many?{
     url:helper.groupIcon(),scaledSize:new google.maps.Size(46,34),anchor:new google.maps.Point(23,17),labelOrigin:new google.maps.Point(23,17)
@@ -198,7 +223,14 @@ function init(){
  const bounds=new google.maps.LatLngBounds();
  for(const p of routePins())bounds.extend({lat:p.lat,lng:p.lon});
  drawRoutePins();
- if(road){lines=road.createPolylines({polylineOptions:{strokeColor:'#527281',strokeWeight:4,strokeOpacity:.8}});lines.forEach(l=>{l.setMap(map);l.getPath().forEach(p=>bounds.extend(p));});}else if(ordered.length){lines=[new google.maps.Polyline({map,path:(direct?ordered:[town('start'),...ordered,town('end')]).map(p=>({lat:p.lat,lng:p.lon})),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:.65,strokeColor:'#527281',scale:2},offset:'0',repeat:'12px'}]})];}if(direct&&ordered.length===1){map.setCenter({lat:ordered[0].lat,lng:ordered[0].lon});map.setZoom(12)}else map.fitBounds(bounds,38);q('.collection-route-note').textContent=routeNote;}
+ if(road){lines=road.createPolylines({polylineOptions:{strokeColor:'#527281',strokeWeight:4,strokeOpacity:.8}});lines.forEach(l=>{l.setMap(map);l.getPath().forEach(p=>bounds.extend(p));});}else if(ordered.length){lines=[new google.maps.Polyline({map,path:(direct?ordered:[town('start'),...ordered,town('end')]).map(p=>({lat:p.lat,lng:p.lon})),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:.65,strokeColor:'#527281',scale:2},offset:'0',repeat:'12px'}]})];}if(direct&&ordered.length===1){map.setCenter({lat:ordered[0].lat,lng:ordered[0].lon});map.setZoom(12)}else {
+  const box=q('#collection-map');
+  if(box.clientWidth&&box.clientHeight){
+   const compact=box.clientHeight<280;
+   map.fitBounds(bounds,{top:compact?26:34,bottom:44,left:32,right:compact?48:45});
+  }
+ }
+ q('.collection-route-note').textContent=routeNote;}
  async function optimize(ticket,groups){
   const intermediate=direct?groups.slice(1,-1):groups;
   const manual=Array.isArray(state.manual),reorder=!manual&&intermediate.length>1;

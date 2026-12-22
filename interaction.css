@@ -271,8 +271,8 @@ body.country-page.trip-pilot #choose #clear,body #ys-collection.trip-empty .coll
 .ys-outline-route{display:block;width:100%;height:100%;position:absolute;inset:0;background:#dfedf0}
 :is(#home-route-map,#collection-map):has(.ys-outline-route){position:relative;background:#dfedf0}
 .ys-outline-route [role=button]{cursor:pointer;outline:none}
-.ys-outline-route [role=button]:is(:focus-visible,[aria-pressed=true]) circle{fill:#116455;stroke:#e79c31;stroke-width:4}
-@media (hover:hover){.ys-outline-route [role=button]:hover circle{fill:#116455}}
+.ys-outline-route [role=button]:is(:focus-visible,[aria-pressed=true]) :is(circle,rect){fill:#116455;stroke:#e79c31;stroke-width:4}
+@media (hover:hover){.ys-outline-route [role=button]:hover :is(circle,rect){fill:#116455}}
 
 body.country-page.trip-pilot #map{background:#e1eef0}
 body.country-page.trip-pilot #map>text{display:none}

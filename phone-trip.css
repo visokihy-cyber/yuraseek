@@ -165,10 +165,24 @@ body #ys-collection .phone-exports h3{scroll-margin-top:78px}
  body.country-page.trip-pilot #geography .mapframe .map-tools .phone-map-settings{margin-right:0;order:-2!important}
  body.country-page.trip-pilot #geography .mapframe .map-tools.phone-settings-open :is(#map-locate,#map-route){flex:1 1 43%!important}
 }
-@media(max-width:402px){body.country-page.trip-pilot #geography .mapframe .map-tools{padding-inline:6px;gap:4px}}
-@media(max-width:350px){
+@media(max-width:455px){
+ body.country-page.trip-pilot #geography .mapframe .map-tools{padding-inline:5px;gap:4px}
+ body.country-page.trip-pilot #geography .mapframe .map-tools .phone-map-settings{padding-inline:6px;gap:3px;--icon-size:14px}
+ body.country-page.trip-pilot #geography .mapframe .map-tools #map-hotels{padding-inline:6px;gap:3px;--icon-size:16px}
+ body.country-page.trip-pilot #geography .mapframe .map-tools #map-reset{padding-inline:6px;gap:3px;--icon-size:16px}
+}
+@media(max-width:417px){
+ body.country-page.trip-pilot #geography .mapframe .map-tools #map-reset::before{display:none}
+}
+@media(max-width:381px){
  body.country-page.trip-pilot #geography .mapframe .map-tools{padding-inline:4px;gap:3px}
- body.country-page.trip-pilot #geography .mapframe .map-tools .phone-map-settings{padding-inline:4px;gap:2px;--icon-size:14px}
+ body.country-page.trip-pilot #geography .mapframe .map-tools :is(.phone-map-settings,#map-hotels,#map-reset){font-size:13px!important;padding-inline:5px}
+}
+@media(max-width:359px){
+ body.country-page.trip-pilot #geography .mapframe .map-tools{padding-inline:3px;gap:2px}
+ body.country-page.trip-pilot #geography .mapframe .map-tools :is(.phone-map-settings,#map-hotels,#map-reset){padding-inline:3px;gap:2px}
+ body.country-page.trip-pilot #geography .mapframe .map-tools #map-hotels::before{display:none}
+ body.country-page.trip-pilot #geography .mapframe .map-tools .phone-map-settings{--icon-size:12px}
 }
 
 @media(max-height:500px) and (max-width:700px){

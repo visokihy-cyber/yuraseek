@@ -1,10 +1,10 @@
-import {routeOutline} from './trip-outline.js?v=20261222-08';
-import {tripRegions} from './trip-regions.js?v=20261222-08';
-import {enhanceCatalogue} from './trip-catalog.js?v=20261222-08';
-import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-08';
-import {collectionTemplate} from './trip-collection-view.js?v=20261222-08';
-import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-08';
-import {installMobileTrip} from './phone-trip.js?v=20261222-08';
+import {routeOutline} from './trip-outline.js?v=20261222-09';
+import {tripRegions} from './trip-regions.js?v=20261222-09';
+import {enhanceCatalogue} from './trip-catalog.js?v=20261222-09';
+import {orderPlaces,coordinate,placeLinks,accessCaption,accessType,roadStopKey,groupRoadStops,kmlFile,listFile,xml} from './trip-collection-model.js?v=20261222-09';
+import {collectionTemplate} from './trip-collection-view.js?v=20261222-09';
+import {routeTiming,approximateDuration} from './trip-duration.js?v=20261222-09';
+import {installMobileTrip} from './phone-trip.js?v=20261222-09';
 const region=window.YS_REGION;
 if(region?.places?.length&&tripRegions[region.slug])init();
 function init(){

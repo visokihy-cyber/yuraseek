@@ -36,7 +36,7 @@ async function build(file){
  const badge=w.document.createElement('span');badge.className='phone-region-count';badge.textContent=w.placeCount(count);choose.prepend(badge);
  const frame=w.document.querySelector('.mapframe'),nav=$('country-mobile-nav');
  nav.querySelector('[data-pane=selected]').textContent=t('Моя поездка','My trip');
- const controls=['.trip-catalog-legend','.map-tools','#map-message'].map(q=>frame.querySelector(q).outerHTML).join('');
+ const controls=['.trip-catalog-legend','.map-tools','#map-message'].map(q=>frame.querySelector(q).outerHTML.replace(/<!---->/g,'')).join('');
  output=output.replace(/<div class="section resultbar">[\s\S]*?<\/div>/g,'')
   .replace(/<section id="choose"[^>]*>[\s\S]*?<\/section>/,()=>choose.outerHTML)
   .replace(/<div class="mapintro" id="mapIntro"[^>]*>[\s\S]*?<section id="mapDetail"/,()=>intro.outerHTML+'<section id="mapDetail"')
@@ -45,7 +45,7 @@ async function build(file){
   .replace(/<script data-initial-pane>[\s\S]*?<\/script>/g,'')
   .replace(/<body[^>]*>/,m=>m+'<script data-initial-pane>if(location.hash==="#geography"&&matchMedia("(max-width:700px)").matches){document.body.dataset.pane="map";document.body.classList.add("country-map-mode")}</script>')
   .replace('<main id="cards"',()=>nav.outerHTML+'<main id="cards"');
- if(!output.includes('href="/trip-collection.css'))output=output.replace('</head>','<link rel="stylesheet" href="/trip-collection.css?v=20261222-08"></head>');
+ if(!output.includes('href="/trip-collection.css'))output=output.replace('</head>','<link rel="stylesheet" href="/trip-collection.css?v=20261222-09"></head>');
  fs.writeFileSync(path.join(root,file),output);console.log(file,count);
  dom.window.close();
 }

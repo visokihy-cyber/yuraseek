@@ -14,9 +14,9 @@ export function enhanceCatalogue(){
  document.addEventListener('focusin',e=>{if(!choose.contains(e.target))closeFilters()});
  choose.addEventListener('change',filterLabel);choose.addEventListener('keydown',e=>{if(e.key==='Escape'&&choose.classList.contains('filters-open')){expand(false);toggle.focus({preventScroll:true});}});filterLabel();
  let fromList=false;
- const cards=document.getElementById('cards');
+ const cards=document.getElementById('cards'),empty=document.getElementById('empty');
  const afterFilter=()=>{
-  if(!fromList)return;
+  if(!fromList&&(!empty||empty.hidden))return;
   fromList=false;requestAnimationFrame(()=>{
    if(document.body.classList.contains('country-map-mode')||document.querySelector('dialog[open]'))return;
    const desktop=!matchMedia('(max-width:700px)').matches;
@@ -26,7 +26,8 @@ export function enhanceCatalogue(){
  };
  const noteFilterStart=e=>{
   if(!e.target.closest('select,#only,#trip-highlights,#resetFilters'))return;
-  fromList=cards.getBoundingClientRect().top<choose.getBoundingClientRect().top-50&&!document.body.classList.contains('country-map-mode');
+  const listRect=cards.getBoundingClientRect();
+  fromList=listRect.height>0&&listRect.top<=choose.getBoundingClientRect().bottom+12&&!document.body.classList.contains('country-map-mode');
  };
  choose.addEventListener('change',noteFilterStart,true);
  choose.addEventListener('change',afterFilter);
@@ -61,6 +62,29 @@ export function enhanceCatalogue(){
  }
  const frame=document.querySelector('#geography .mapframe');
  if(legend.parentElement!==frame)frame?.prepend(legend);
+ const noMatches=document.createElement('div'),clearMapFilters=document.createElement('button');
+ noMatches.className='map-no-matches';noMatches.hidden=true;
+ const noMatchesText=document.createElement('span');
+ noMatchesText.setAttribute('role','status');
+ noMatchesText.textContent=t('Нет подходящих мест','No places match these filters');
+ clearMapFilters.type='button';
+ clearMapFilters.textContent=t('Показать все места','Show all places');
+ noMatches.append(noMatchesText,clearMapFilters);
+ legend.after(noMatches);
+ function showNoMatches(){
+  if(!empty)return;
+  noMatches.hidden=empty.hidden;
+ }
+ if(empty){
+  new MutationObserver(showNoMatches).observe(empty,{attributes:true,attributeFilter:['hidden']});
+  showNoMatches();
+ }
+ clearMapFilters.onclick=()=>{
+  closeFilters();
+  document.getElementById('resetFilters').click();
+  document.getElementById('map-reset')?.focus({preventScroll:true});
+ };
+
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-design-pick]'))finishSelection();});document.addEventListener('change',e=>{if(e.target.matches('[data-pick]'))finishSelection();},true);
  function finishSelection(){queueMicrotask(()=>{document.dispatchEvent(new CustomEvent('yura:clear-map-point'));if(matchMedia('(max-width:700px)').matches&&document.getElementById('placeDialog')?.open)document.getElementById('placeDialog').close();document.getElementById('closeMapDetail')?.click();document.querySelector('.preview-close')?.click();update();});}

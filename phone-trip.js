@@ -128,14 +128,6 @@ export function installMobileTrip({dialog, region, t, accessCaption, town, count
     const emptyResult=document.getElementById('empty');
     rename(emptyResult.querySelector('h3'),t('Мест по этим условиям нет','No places match these filters'));
     rename(emptyResult.querySelector('button'),t('Показать все ','Show all ')+count(region.places.length));
-    listen(emptyResult,'click',event=>{
-      if (!event.target.closest('button')) return;
-      event.preventDefault();
-      event.stopPropagation();
-      document.getElementById('resetFilters').click();
-      if(choose.classList.contains('filters-open'))choose.querySelector('.region-filter-toggle').click();
-      document.getElementById('cards').scrollIntoView({block:'start'});
-    });
     const tools=document.querySelector('.map-tools');
     const settings=tools.querySelector('.phone-map-settings')||create('button','phone-map-settings',tools,t('Ещё','More'));
     settings.setAttribute('aria-label',t('Ещё действия на карте','More map actions'));tools.prepend(settings);

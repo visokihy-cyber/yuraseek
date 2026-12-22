@@ -838,3 +838,38 @@ body #trip-nearby .nearby-endpoint{display:grid;place-items:center;min-width:40p
 
 #map.scheme-zoomed>polygon{vector-effect:non-scaling-stroke}
 #map.scheme-zoomed>text{display:none}
+
+@media(min-width:1181px) and (min-height:511px) and (max-height:840px){
+ :root:has(body.country-page.trip-pilot){--country-header-height:59px;--ys-filters-height:87px}
+ body.country-page.trip-pilot{--ys-area:clamp(345px,calc(100dvh - var(--country-header-height,59px) - var(--ys-filters-height,87px) - var(--ys-test-bar,0px) - 18px),740px)}
+ body.country-page.trip-pilot .country-header{padding-block:6px}
+ body.country-page.trip-pilot #choose{padding-block:7px 4px}
+ body.country-page.trip-pilot #choose .filters{grid-template-columns:auto minmax(0,1.13fr) minmax(0,1fr) auto!important}
+ body.country-page.trip-pilot #choose .filters label:not([hidden]){flex-direction:row;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+ body.country-page.trip-pilot #choose .filters label select{width:auto;min-width:0;flex:1;margin:0}
+ body.country-page.trip-pilot #choose .simple-toolbar{margin-top:3px}
+ body.country-page.trip-pilot .atlas-workspace{padding-top:10px}
+ body.country-page.trip-pilot .mapframe .map-tools{padding-block:5px}
+ body.country-page.trip-pilot .mapframe .trip-catalog-legend:not([hidden]){padding-block:5px}
+}
+body.country-page.trip-pilot .mapframe .map-no-matches:not([hidden]){
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 14px;padding:4px 10px;
+ background:#f0f7f6;color:#244b56;font-size:14px;line-height:1.35;text-align:center
+}
+body.country-page.trip-pilot .mapframe .map-no-matches button{
+ min-height:44px;border:1px solid #bfd4d5;border-radius:10px;padding:5px 12px;color:#234e59;
+ background:#fff;font-size:14px;font-weight:600;cursor:pointer
+}
+body.country-page.trip-pilot .mapframe .map-no-matches button:hover{background:#e2eeed}
+body.country-page.trip-pilot #geography .mapframe:has(.map-no-matches:not([hidden])) .trip-catalog-legend,
+body.country-page.trip-pilot #geography .mapframe:has(#map-pick-bar:not([hidden])) .map-no-matches{display:none!important}
+@media(min-width:701px){
+ body.country-page.trip-pilot .catalogue-area:has(.map-no-matches:not([hidden])) :is(#cards:empty,#empty){display:none!important}
+}
+@media(max-width:520px){
+ body.country-page.trip-pilot .mapframe .map-no-matches:not([hidden]){flex-wrap:nowrap;justify-content:space-between;gap:8px;font-size:13px;text-align:left;text-wrap:balance}
+ body.country-page.trip-pilot .mapframe .map-no-matches button{font-size:13px;flex:0 0 auto;max-width:49%;line-height:1.25;padding-inline:8px}
+}
+@media(max-height:500px){
+ body.country-page.trip-pilot .mapframe .map-no-matches:not([hidden]){padding-block:1px;font-size:13px}
+}

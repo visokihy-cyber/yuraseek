@@ -79,7 +79,14 @@ function drawSchemePosition(matrix){
 }
 function schemeFit(){
  if(select.value!=='scheme'||!schema.clientWidth||!schema.clientHeight)return;
- const places=[...schema.querySelectorAll('.mapmark .marker-dot')];if(!places.length)return;
+ const places=[...schema.querySelectorAll('.mapmark .marker-dot')];
+ if(!places.length){
+  schema.setAttribute('viewBox',schemeBase.join(' '));
+  schema.dataset.overviewWidth=String(schemeBase[2]);
+  schema.classList.remove('scheme-zoomed');schema.style.touchAction='pan-y';
+  get('map-zoom-out').disabled=true;get('map-zoom-in').disabled=false;
+  return;
+ }
  const coords=axis=>places.map(p=>Number(p.getAttribute(axis))),xx=coords('cx'),yy=coords('cy');
  const x0=Math.min(...xx),x1=Math.max(...xx),y0=Math.min(...yy),y1=Math.max(...yy);
  const w=schema.clientWidth,h=schema.clientHeight;
@@ -217,7 +224,7 @@ new ResizeObserver(fitWhenVisible).observe(googleCanvas);
 for(const event of ['wheel','dblclick'])googleCanvas.addEventListener(event,releaseOverview,{passive:true,capture:true});
 googleCanvas.addEventListener('touchstart',event=>{if(event.touches.length>1)releaseOverview()},{passive:true,capture:true});
 googleCanvas.addEventListener('keydown',event=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','+','-','='].includes(event.key))releaseOverview()},{capture:true});
-function fit(source=visible()){const pts=normalized(source);if(!pts.length)return;if(select.value==='google'){pendingGoogleFit=pts;applyPendingGoogleFit();}else if(select.value==='scheme'){pendingGoogleFit=null;setSchemeBox([...schemeBase],true);originalDraw(visible(),true);}}
+function fit(source=visible()){const pts=normalized(source.length?source:all);if(!pts.length)return;if(select.value==='google'){pendingGoogleFit=pts;applyPendingGoogleFit();}else if(select.value==='scheme'){pendingGoogleFit=null;setSchemeBox([...schemeBase],true);originalDraw(visible(),true);}}
 
 function mergeMapCollisions(groups,overlap){
  while(groups.length>1){
@@ -494,7 +501,7 @@ function availableHotelAreas(){
   base=towns.find(t=>t.id===window.YuraHotelStarts?.[point.id]&&t.name!==title);
  }
  const first=areas[0]?.center;
- if(focus&&(scheme||(!pendingGoogleFit&&focus.zoom>=7&&(!fittedSize||points.length<all.length)))&&(!first||Math.abs(first.lat-focus.lat)+Math.abs(first.lng-focus.lng)>.01)){
+ if(focus&&(scheme||(!pendingGoogleFit&&focus.zoom>=7&&(!fittedSize||(points.length>0&&points.length<all.length))))&&(!first||Math.abs(first.lat-focus.lat)+Math.abs(first.lng-focus.lng)>.01)){
   const area={key:'area',title:ht('Центр выбранной области','Map centre'),center:focus};
   if(first&&(scheme?!scheme.contains(first):!fittedSize&&googleMap?.getBounds()?.contains({lat:first.lat,lng:first.lng})===false))areas.unshift(area);else areas.push(area);
  }
@@ -696,7 +703,7 @@ function googleFallback(){
   const point=activeMapLabel&&routePoints.find(p=>p.key===activeMapLabel);
   if(point)focusSchemePlace(point);else focusScheme(view.lat,view.lng);
  }
- message(ht('Google Карты недоступны. Выберите место на схеме.','Google Maps is unavailable. Choose a place on the overview.'));
+ message(ht('Google Карты недоступны. Открыта схема региона.','Google Maps is unavailable. Showing the regional overview.'));
 }
 async function initGoogle(){if(googleMap)return;if(window.YuraAuthFailed)throw Error('auth');const cfg={"enabled": true, "apiKey": "AIzaSyAG5KwxKLbS-38EQCg11jM-vSl8PVGfqtc", "quotaVerified": false, "trialApproved": true, "trialExpiresAt": "2027-01-20T00:00:00Z"};if(!cfg.enabled||Date.now()>=Date.parse(cfg.trialExpiresAt))throw Error('expired');window.gm_authFailure=()=>{window.YuraAuthFailed=true;googleMap=null;googleFallback();};if(!sdk){sdk=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),9000);window.yuraGoogleReady=()=>{clearTimeout(timer);resolve()};const params=new URLSearchParams({key:cfg.apiKey,callback:'yuraGoogleReady',loading:'async',v:'weekly',language:'en'});load('https://maps.googleapis.com/maps/api/js?'+params).catch(error=>{clearTimeout(timer);reject(error)});});}try{await sdk;}catch(error){sdk=null;throw error;}if(googleMap)return;
  if(window.YuraAuthFailed)throw Error('auth');window.YuraMapUnavailable=false;

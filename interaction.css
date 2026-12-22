@@ -140,7 +140,6 @@ body.home-trip .home-chat-header small{font-size:12px}
  body.home-trip .dest-picker[aria-expanded=true]+.home-dest-links,.phone-resume .phone-new-trip nav{grid-template-columns:1fr}
 }
 
-
 body.country-page :is(.side-gallery-controls,.gallery-controls)[hidden]{display:none!important}
 body.country-page .country-side-gallery .side-gallery-controls button{width:40px;height:40px;min-height:40px;border-radius:50%;background:#193b4adf;color:white;cursor:pointer;padding:0;box-shadow:none;border:1px solid #ffffffa8}
 body.country-page .country-side-gallery .side-gallery-controls button:focus-visible{outline:2px solid white;box-shadow:0 0 0 5px #1c3e4a}
@@ -259,7 +258,6 @@ body:is(.home-trip,.country-page) :is(.home-button,.dest-picker,.phone-resume-ma
  body [aria-pressed=true]{outline:2px solid Highlight}
 }
 
-
 body.country-page.trip-pilot #choose #clear,body #ys-collection.trip-empty .collection-count,body #ys-collection.trip-no-order :is(.collection-order-tools,.collection-reorder){display:none!important}
 @media(max-width:700px){
  body.country-page.trip-pilot .mapframe .map-tools.phone-settings-open>label{flex:1 0 100%!important;width:100%!important;min-width:0!important;order:2;display:flex;align-items:center;gap:12px}
@@ -313,7 +311,7 @@ body.country-page .region-picker-list{max-height:min(65dvh,520px);overflow-y:aut
 body.country-page .region-picker-list :is(a,button){min-height:44px}
 body.country-page.trip-pilot :is(#hotelClose,#route-close,#close-google-place){min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0;line-height:1;font-size:0;background:#f3f6f7;color:#294a5a}
 body.country-page.trip-pilot :is(#hotelClose,#route-close,#close-google-place)::before{content:"";width:20px;height:20px;background:currentColor;mask:var(--ys-close) center/contain no-repeat}
-body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] .map-tools #map-reset{min-height:44px}
+
 body.country-page #mapIntro #allMap{display:none!important}
 
 @media (min-width:701px){body.country-page .phone-region-count{display:none!important}}
@@ -332,7 +330,7 @@ body.country-page #choose label:has(#only:disabled){color:#5d6a71;cursor:default
 
 body.country-page #choose .toolbar #resetFilters:not([hidden]){margin:0;cursor:pointer;text-underline-offset:3px}
 body.country-page #choose .filters label{color:#486370}
-body.country-page .mapframe[data-layer=stay22] #map-hotels{--icon:var(--ys-prev)}
+
 body.country-page.trip-pilot #choose .region-filter-toggle[aria-expanded=true]{--icon:var(--ys-check);background:#294b5a;color:#fff;border-color:#294b5a}
 @media(max-width:700px){
  body.country-page.trip-pilot #choose.filters-open{box-shadow:0 12px 20px -12px #163c4e47;max-height:calc(100dvh - var(--country-header-height) - var(--phone-nav-height));padding-bottom:10px}
@@ -352,20 +350,16 @@ body.country-page.trip-pilot #choose .region-filter-toggle[aria-expanded=true]{-
 @media(max-width:539px){
  body.country-page.trip-pilot #choose.filters-open .filters label:has(#tag),body.country-page.trip-pilot #choose.filters-open .filters label:has(#format){grid-column:1/-1}
 }
-@media(max-width:465px){
- body.country-page.trip-pilot .mapframe:not([data-layer=stay22]) .map-tools #map-reset{font-size:0!important;gap:0!important}
-}
+
 @media(max-width:402px){
- body.country-page.trip-pilot .mapframe:not([data-layer=stay22]) .map-tools #map-hotels::before{display:none!important}
+
  body.country-page.trip-pilot .mapframe .map-tools{padding-inline:6px;gap:4px}
  body.country-page.trip-pilot .mapframe .map-tools #map-hotels{padding-inline:6px}
 }
 @media(max-width:361px){
  body.country-page.trip-pilot .mapframe .map-tools{padding-inline:4px;gap:3px}
  body.country-page.trip-pilot .mapframe .map-tools .phone-map-settings{padding-inline:5px}
- body.country-page.trip-pilot .mapframe:not([data-layer=stay22]) .map-tools #map-hotels{font-size:0!important;gap:0;width:44px;padding:0;--icon-size:20px}
- body.country-page.trip-pilot .mapframe:not([data-layer=stay22]) .map-tools #map-hotels::before{display:block!important}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools #map-hotels::before{display:none!important}
+
 }
 
 @media(max-width:700px){
@@ -398,16 +392,14 @@ body #hotelCalendar button:focus-visible{outline:2px solid #264958;outline-offse
 
 body #hotelDialog{overflow-anchor:none}
 body #hotelSearch .dialog-footnote{color:#4b6471;text-wrap:pretty}
-body #hotelSearch .hotel-submit,body #hotelSearch .hotel-booking.hotel-primary{background:#ae4f34;color:#fff;border-color:#ae4f34;border-radius:10px;font-weight:600;min-height:46px}
+body #hotelSearch .hotel-submit{background:#ae4f34;color:#fff;border-color:#ae4f34;border-radius:10px;font-weight:600;min-height:46px}
 body #hotelSearch #hotelAges:empty{display:none}
-body #hotel-service-status button{gap:4px;min-height:44px}
-body #hotel-service-status button::after{content:"";flex:none;width:15px;height:15px;background:currentColor;mask:var(--ys-down) center/contain no-repeat}
-body #hotel-service-status a{flex-shrink:0;min-height:44px}
+
 body #hotelCalendar .hotel-calendar-head strong{text-transform:none}
 body #hotelCalendar .hotel-calendar-head strong::first-letter{text-transform:uppercase}
 @media(hover:hover){
- body #hotelSearch .hotel-submit:hover,body #hotelSearch .hotel-booking.hotel-primary:hover{background:#943f29;border-color:#943f29}
- body #hotelCalendar .hotel-calendar-head button:not(:disabled):hover,body #hotel-service-status button:hover{background:#e8eff2;color:#234957}
+ body #hotelSearch .hotel-submit:hover{background:#943f29;border-color:#943f29}
+ body #hotelCalendar .hotel-calendar-head button:not(:disabled):hover{background:#e8eff2;color:#234957}
 }
 @media(max-height:650px){
  body #hotelSearch .hotel-head{margin-bottom:4px}
@@ -478,7 +470,7 @@ body.country-page .region-picker-list a:focus-visible{outline:2px solid #aa4b31;
  body.country-page.trip-pilot .mapframe .map-tools :is(#map-zoom-in,#map-zoom-out,#map-reset,#map-fullscreen){order:1;flex:0 0 44px;margin:0}
  body.country-page.trip-pilot .mapframe .map-tools :is(#map-locate,#map-route,#map-hotels){order:2;flex:1 1 31%;min-width:0;justify-content:center;text-wrap:balance;white-space:normal}
  body.country-page.trip-pilot .mapframe .map-tools #map-route{flex-basis:27%}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools>label{flex-basis:calc(100% - 98px)}
+
  body.country-page.trip-pilot .mapframe .map-tools :is(#map-locate,#map-route,#map-hotels)::before{display:block}
 }
 @container map-shell (max-width:435px){
@@ -520,7 +512,6 @@ body.country-page .region-picker-list a:focus-visible{outline:2px solid #aa4b31;
  body.country-page.trip-pilot.country-map-mode #country-mobile-nav{padding-block:2px}
  body.country-page.trip-pilot #choose.filters-open{max-height:calc(100dvh - var(--country-header-height) - var(--phone-nav-height));overflow:auto}
 }
-body #hotelSearch .hotel-booking{transition:none}
 
 @media(min-width:701px) and (max-width:1050px) and (max-height:510px){
  body.country-page.trip-pilot .mapframe .map-tools :is(#map-locate,#map-route,#map-hotels){order:0;min-width:44px;width:44px;flex:0 0 44px;padding:0;gap:0;font-size:0!important;--icon-size:19px}
@@ -757,102 +748,11 @@ body.country-page.trip-pilot :is(#placeDialog,#mapDetail) .card .ys-entry-label 
 }
 
 /* The hotel map switches to a static preview below 350px high or scrolls below 320px wide. */
-body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools{padding-block:4px}
-body.country-page.trip-pilot .mapframe[data-layer=stay22] #map-preview{display:none!important}
-body.country-page.trip-pilot .mapframe[data-layer=stay22] #hotel-service-status{padding-block:1px;gap:6px;min-height:46px}
-body #hotel-service-status button.hotel-edit{margin:0;min-width:0;flex:1;display:flex;justify-content:flex-start;align-items:center;padding:3px 6px;gap:6px;line-height:1.24;border-radius:8px;white-space:nowrap;overflow:hidden}
-body #hotel-service-status button.hotel-edit .stay-area{font-weight:600;min-width:0;flex:0 1 auto;display:inline;text-align:left;color:#224757}
-body #hotel-service-status button.hotel-edit .stay-dates{flex:none;font-weight:450;display:inline}
-body #hotel-service-status button.hotel-edit .stay-dates::before{content:"· ";color:#465f68}
-body #hotel-service-status a{padding:3px 5px}
-body #hotel-service-status .stay-area,.mapframe[data-layer=stay22] .map-tools select#map-layer{font-size:14px}
-body .mapframe[data-layer=stay22] #stay22-map{flex:1 1 0;min-height:0}
-body .mapframe .stay-refresh{display:none}
-body .mapframe[data-layer=stay22] #hotel-service-status .stay-refresh{display:flex;align-items:center;justify-content:center;flex:none;border-radius:9px;width:44px;height:44px;margin:0;padding:0;cursor:pointer}
-body #hotel-service-status .stay-refresh::after{width:20px;height:20px;mask-image:var(--ys-pin)}
-body #hotel-service-status .stay-refresh[aria-busy=true]{background:#e5efee;color:#1c5f58}
-body #hotel-service-status a:hover{color:#8f3925}
-@media(min-width:701px){
- body.country-page.trip-pilot .atlas-workspace:has(.mapframe[data-layer=stay22]){--ys-stay-height:max(465px,var(--ys-area))}
- body.country-page.trip-pilot .atlas-workspace:has(.mapframe[data-layer=stay22]) :is(.mapside,#mapIntro:not([hidden]),#mapDetail),body.country-page.trip-pilot .atlas-workspace #geography .mapframe[data-layer=stay22]:not(.map-expanded):not(:fullscreen){height:var(--ys-stay-height)}
-}
-@container map-shell (max-width:630px){
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools>label{flex:1 1 144px;min-width:0}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools #map-hotels{flex:0 1 auto;order:0}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools #map-hotels::before{display:none}
- body.country-page.trip-pilot #hotel-service-status button.hotel-edit{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;position:relative;padding-inline:3px 18px;font-size:13px}
- body.country-page.trip-pilot #hotel-service-status button.hotel-edit .stay-area{width:100%;font-size:13px}
- body.country-page.trip-pilot #hotel-service-status button.hotel-edit .stay-dates::before{content:none}
- body.country-page.trip-pilot #hotel-service-status button.hotel-edit::after{position:absolute;right:0;top:calc(50% - 7px)}
-}
-@media(max-width:700px){
- body.country-page.trip-pilot.country-map-mode #geography .mapframe[data-layer=stay22]{border:0;border-radius:0}
- body.country-page.trip-pilot #geography #hotel-service-status{gap:3px;padding-inline:5px}
- body.country-page.trip-pilot #geography #hotel-service-status button.hotel-edit{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;position:relative;padding:3px 18px 3px 3px;font-size:13px}
- body.country-page.trip-pilot #hotel-service-status button.hotel-edit .stay-area{display:block;width:100%;font-size:13px}
- body.country-page.trip-pilot #hotel-service-status button.hotel-edit .stay-dates::before{content:none}
- body.country-page.trip-pilot #hotel-service-status button.hotel-edit::after{position:absolute;right:0;top:calc(50% - 7px)}
- body.country-page.trip-pilot #geography #hotel-service-status a{padding-inline:3px}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] #hotel-service-status .stay-refresh{order:-1}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools.phone-settings-open{position:absolute;inset:0 0 auto;z-index:5;box-shadow:0 8px 18px #1838401a}
- body.country-page.trip-pilot .mapframe[data-layer=stay22]:has(.phone-settings-open) #hotel-service-status{margin-top:53px}
-}
-@media(max-width:700px) and (max-height:730px){
- body.country-page.trip-pilot.country-map-mode:has(.mapframe[data-layer=stay22]) #choose{display:none!important}
- body.country-page.trip-pilot.country-map-mode:has(.mapframe[data-layer=stay22]) #geography{top:calc(var(--ys-test-bar,0px) + var(--country-header-height,95px))!important}
-}
-@media(max-width:700px) and (max-height:665px){
- body.country-page.trip-pilot.country-map-mode:has(.mapframe[data-layer=stay22]) .country-header .nav{display:none!important}
-}
-@media(max-width:700px) and (max-height:620px){
- body.country-page.trip-pilot.country-map-mode:has(.mapframe[data-layer=stay22]) .country-header{display:none!important}
- body.country-page.trip-pilot.country-map-mode:has(.mapframe[data-layer=stay22]) #geography{top:var(--ys-test-bar,0px)!important}
-}
-@media(max-width:360px){
- body.country-page.trip-pilot #geography #hotel-service-status button.hotel-edit{font-size:12px;padding-inline:1px 14px}
- body.country-page.trip-pilot #geography #hotel-service-status{font-size:12px;gap:2px;padding-inline:2px}
- body.country-page.trip-pilot #geography #hotel-service-status a{padding-inline:1px}
- body.country-page.trip-pilot #geography #hotel-service-status button.hotel-edit .stay-area{font-size:12px}
- body.country-page.trip-pilot #geography #hotel-service-status button.hotel-edit::after{width:13px}
-}
 
-body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] #hotel-service-status a{margin-inline-start:4px;padding-inline-start:9px;border-inline-start:1px solid #c6d6d7;border-radius:0}
-body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] #hotel-service-status button.hotel-edit .stay-dates{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] #hotel-service-status button.stay-refresh{gap:6px}
-body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] .stay-refresh span{display:none}
-@media(min-width:701px){body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] #hotel-service-status a{margin-inline-start:0}}
 @media(max-width:700px){body:has(#ys-staging-banner){--ys-test-bar:48px}}
 
 @media(min-width:701px){
- @container map-shell (max-width:630px){
-  body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] .map-tools{padding-inline:4px;gap:3px;flex-wrap:nowrap}
-  body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] .map-tools :is(#map-locate,#map-route,#map-hotels){display:flex!important;align-items:center;justify-content:center;min-width:44px;width:44px;flex:0 0 44px;order:0;padding:0;gap:0;font-size:0!important;--icon-size:19px}
-  body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] .map-tools :is(#map-locate,#map-route,#map-hotels)::before{display:block!important}
-  body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] .map-tools>label{flex:1 1 0;min-width:0}
-  body.country-page.trip-pilot #geography .mapframe[data-layer=stay22] .map-tools select#map-layer{width:100%;min-width:0;max-width:none;padding-inline:6px 1px;font-size:13px}
- }
-}
-@media (min-width:500px) and (max-height:574px) and (orientation:landscape), (min-width:701px) and (max-height:656px){
- body.country-page.trip-pilot[data-pane=map]:has(#geography .mapframe[data-layer=stay22]){overflow:hidden!important}
- body.country-page.trip-pilot[data-pane=map]:has(.mapframe[data-layer=stay22]) #ys-staging-banner{display:none!important}
- body.country-page.trip-pilot[data-pane=map]:has(.mapframe[data-layer=stay22]) #geography{position:fixed!important;inset:0!important;z-index:3001!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:0!important;container-type:normal;overflow:visible!important}
- body.country-page.trip-pilot[data-pane=map] .atlas-workspace #geography .mapframe[data-layer=stay22]{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-height:none!important;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);margin:0!important;display:grid!important;grid-template-columns:clamp(150px,24vw,190px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);z-index:3001!important;gap:0!important;border:0;border-radius:0;background:#f4f8f8}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] .map-tools{position:static!important;grid-area:1/1;display:grid!important;grid-template-columns:1fr!important;gap:4px!important;align-content:start;padding:7px!important;height:auto!important;min-height:0;border:0;box-shadow:none;background:transparent}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] .map-tools>:not(#map-hotels):not(#map-reset){display:none!important}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] .map-tools :is(#map-hotels,#map-reset){display:flex!important;align-items:center;justify-content:center;gap:6px;margin:0!important;width:100%!important;font-size:14px!important;padding:5px!important;min-height:44px}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] .map-tools :is(#map-hotels,#map-reset)::before{display:block!important;--icon-size:18px}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #hotel-service-status{grid-area:2/1!important;display:flex!important;flex-direction:column;justify-content:flex-start;align-items:stretch;overflow:auto;gap:5px!important;margin:0!important;width:100%!important;padding:7px!important;height:auto!important;min-height:0;border:0;border-top:1px solid #d5e0e0}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #hotel-service-status button.hotel-edit{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;flex:none;padding:6px 19px 6px 3px;white-space:normal;height:auto;width:100%;font-size:13px}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #hotel-service-status button.hotel-edit::after{position:absolute;right:2px;top:calc(50% - 7px)}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #hotel-service-status button.hotel-edit :is(.stay-dates,.stay-area){width:100%;max-width:100%;display:block;text-align:left;overflow:visible;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #hotel-service-status button.hotel-edit .stay-dates::before{content:none}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #hotel-service-status button.stay-refresh{width:100%;order:0;flex-direction:row-reverse;justify-content:center;border:1px solid #cbd9db;background:white;font-size:13px}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] .stay-refresh span{display:inline;flex:none;width:auto}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #hotel-service-status a{display:flex;align-items:center;justify-content:center;border:0;margin:0;padding:5px;min-height:44px;margin-top:auto}
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #stay22-map{grid-area:1/2 / span 2;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;min-width:0!important}
-}
-@media (min-width:500px) and (max-height:349px) and (orientation:landscape){
- body.country-page.trip-pilot[data-pane=map] #geography .mapframe[data-layer=stay22] #stay22-map{zoom:.9}
+ 
 }
 
 body.home-trip #how-it-works{scroll-margin-top:var(--ys-test-bar,0px)}

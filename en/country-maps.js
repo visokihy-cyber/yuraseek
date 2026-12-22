@@ -1,18 +1,16 @@
 (()=>{
-const stay22AffiliateId='yuraseek';
 const footerStyle=document.createElement('style');footerStyle.textContent="\nbody.country-page :is(#mapDetail,#placeDialog) .card .card-footer{display:block!important;padding:16px 0 18px!important;border-top:1px solid #dce3d8;margin:0 18px 0;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .card-footer>.muted{margin:0 0 16px;font-size:14px;line-height:1.6;color:#526774;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .card-footer .footer-grid{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;margin:0;padding:0;border:0;align-items:stretch;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .footer-grid>.footer-info{grid-column:1;grid-row:1;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .footer-grid>.footer-google{grid-column:2;grid-row:1;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .footer-grid>a:not(.route-link){display:flex;align-items:flex-end;background:none;border:0;border-radius:0;padding:0;font:400 13px/1.5 system-ui;color:#294f60!important;text-decoration:underline;text-underline-offset:3px;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .footer-grid>.check{grid-column:1;grid-row:2;min-width:0;width:100%;min-height:44px;box-sizing:border-box;white-space:normal;text-align:center;font:500 14px/1.4 system-ui;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .footer-grid>.route-link{grid-column:2;grid-row:2;min-width:0;width:100%;min-height:44px;box-sizing:border-box;margin:0;padding:9px 10px;background:#fff;color:#294f60!important;border:1px solid #ccd9df;font:500 14px/1.4 system-ui;text-align:center;white-space:normal;text-decoration:none;}\nbody.country-page :is(#mapDetail,#placeDialog) .card .footer-grid>.route-link:hover{background:#eef4f6;}\nbody.country-page #cards .card-footer{display:none!important;}\nbody.country-page #placeDialog .card-footer{display:block!important;}\nbody.country-page #detail-dock [data-design-pick],body.country-page #detail-dock [data-design-route]{display:none!important;}\n@media(max-width:700px){body.country-page :is(#mapDetail,#placeDialog) .card .card-footer{margin:0 18px;padding:14px 0 16px!important;}body.country-page :is(#mapDetail,#placeDialog) .card .card-footer .footer-grid{gap:12px;}}\n";document.head.append(footerStyle);
 const regionConfig=window.YS_REGION, nz=regionConfig?.schema==='nz'||document.title.includes('Zealand'), all=nz?places:data;
 const get=id=>document.getElementById(id), visible=()=>nz?filtered():current();
 const normalized=(source=visible())=>source.flatMap(p=>[{id:p.id,lat:p.lat,lon:p.lon,name:p.name,label:String(p.id),category:nz?p.tags[0]:p.category,priority:p.priority},...(p.extra||[]).map((e,i)=>({id:p.id,lat:e.lat,lon:e.lon,name:e.name,label:p.id+String.fromCharCode(97+i),category:nz?p.tags[0]:p.category,priority:p.priority}))]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
 const isPicked=id=>selected.has(nz?String(id):Number(id));
 const frame=document.querySelector('.mapframe'), schema=get('map');
-if(!frame.querySelector('.map-tools'))frame.insertAdjacentHTML('afterbegin','<div class="map-tools"><label>Layer <select id="map-layer" aria-label="Map layer"><option value="google">Google Maps</option><option value="stay22">Hotels · Stay22</option><option value="scheme">Overview</option></select></label><button type="button" class="quiet" id="map-zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button type="button" class="quiet" id="map-zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button type="button" class="quiet" id="map-locate" aria-label="Show my location">My location</button><button type="button" class="quiet" id="map-route">Route</button><button type="button" class="quiet" id="map-hotels">Hotels here</button><button type="button" class="quiet" id="map-fit">All visible places</button><button type="button" class="quiet" id="map-fullscreen" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div><p class="map-message" id="map-message" role="status" hidden></p>');
+if(!frame.querySelector('.map-tools'))frame.insertAdjacentHTML('afterbegin','<div class="map-tools"><label>Layer <select id="map-layer" aria-label="Map layer"><option value="google">Google Maps</option><option value="scheme">Overview</option></select></label><button type="button" class="quiet" id="map-zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button type="button" class="quiet" id="map-zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button type="button" class="quiet" id="map-locate" aria-label="Show my location">My location</button><button type="button" class="quiet" id="map-route">Route</button><button type="button" class="quiet" id="map-hotels">Hotels here</button><button type="button" class="quiet" id="map-fit">All visible places</button><button type="button" class="quiet" id="map-fullscreen" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div><p class="map-message" id="map-message" role="status" hidden></p>');
 frame.insertAdjacentHTML('beforeend','<div id="google-map" class="atlas-map" aria-label="Interactive Google map" hidden></div><section class="google-place-panel" id="google-place-panel" aria-label="Place information from Google" hidden><button type="button" id="close-google-place" aria-label="Close Google place card">×</button><div class="google-place-body" id="google-place-body"></div></section>');
-frame.insertAdjacentHTML('beforeend','<iframe id="stay22-map" class="atlas-map" title="Hotels in this map area — Stay22" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" hidden></iframe>');
-const select=get('map-layer');if(!stay22AffiliateId)select.querySelector('[value=stay22]')?.remove();let activeMapLabel=null;let googleMap,googleMarkers=[],revision=0,lastPoints='',view=null,sdk,googlePlaceRevision=0;
+const select=get('map-layer');let activeMapLabel=null;let googleMap,googleMarkers=[],revision=0,lastPoints='',view=null,sdk,googlePlaceRevision=0;
 const message=text=>{get('map-message').textContent=text;get('map-message').hidden=!text;};
 function load(src){return new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;s.async=true;document.head.append(s);});}
-function openPoint(id,key=String(id)){if(routePicking){finishRoutePick(key);return;}activeRoutePoint=key;activeMapLabel=key;if(select.value!=='stay22'){setRouteEndpoint('destination',key);get('map-route').classList.add('route-suggested');}get('google-place-panel').hidden=true;sync(false);if(mobileLayout.matches||frame.classList.contains('map-expanded')||document.fullscreenElement)openPhoto(id,key);else{originalOpen(nz?String(id):Number(id));const card=get('mapDetailBody').querySelector('.card');if(card){card.dataset.pointKey=key;decorateRoutes();}alignPickingMap();}}
+function openPoint(id,key=String(id)){if(routePicking){finishRoutePick(key);return;}activeRoutePoint=key;activeMapLabel=key;setRouteEndpoint('destination',key);get('map-route').classList.add('route-suggested');get('google-place-panel').hidden=true;sync(false);if(mobileLayout.matches||frame.classList.contains('map-expanded')||document.fullscreenElement)openPhoto(id,key);else{originalOpen(nz?String(id):Number(id));const card=get('mapDetailBody').querySelector('.card');if(card){card.dataset.pointKey=key;decorateRoutes();}alignPickingMap();}}
 function setViewFromActive(){if(select.dataset.active==='google'&&googleMap&&!pendingGoogleFit){const p=googleMap.getCenter();if(p)view={lat:p.lat(),lng:p.lng(),zoom:googleMap.getZoom(),bounds:googleMap.getBounds()?.toJSON()};}}
 const schemeBase=schema.getAttribute('viewBox').split(/\s+/).map(Number);
 let initialScheme=true,layoutFrame=0;
@@ -120,7 +118,7 @@ function resetMap(){
  get('map-route').classList.remove('route-suggested');message('');
  document.dispatchEvent(new CustomEvent('yura:preview-close'));
  view=null;setSchemeBox([...schemeBase],true);sync(false);
- if(select.value==='stay22'){select.value=googleMap?'google':'scheme';switchLayer();}else fit();
+ fit();
 }
 document.addEventListener('yura:reset-map',resetMap);get('allMap').onclick=resetMap;
 get('resetFilters').addEventListener('click',()=>queueMicrotask(resetMap));
@@ -287,15 +285,14 @@ function syncSchemeSelection(){for(const mark of schema.querySelectorAll('.mapma
 function sync(fitChanged=true){syncSchemeSelection();if(select.value==='scheme')queueScheme();const pts=normalized(),signature=pts.map(p=>p.label).join(',');if(activeMapLabel&&!pts.some(p=>p.label===activeMapLabel)){activeMapLabel=null;activeRoutePoint=null;document.dispatchEvent(new CustomEvent('yura:preview-close'));}
  drawGoogle();
  if(fitChanged&&signature!==lastPoints){
-  if(select.value==='stay22'){view=null;select.value=googleMap?'google':'scheme';switchLayer();}
-  else fit();
+  fit();
  }
  lastPoints=signature;
  if(get('placeDialog').open){const card=get('placeDialogBody').querySelector('.card'),id=card?.dataset.placeId;if(id){document.dispatchEvent(new CustomEvent('yura:selection'));const checkbox=card.querySelector('input[type=checkbox]');if(checkbox)checkbox.checked=isPicked(id);}}
 }
 
 
-frame.insertAdjacentHTML('beforeend',`<dialog id="hotelDialog" aria-labelledby="hotelTitle"><form id="hotelSearch" action="https://www.booking.com/searchresults.html" method="get" target="_blank" rel="noopener"><div class="hotel-head"><h2 id="hotelTitle">Hotels in this map area</h2><button type="button" class="quiet" id="hotelClose" aria-label="Close hotel search">×</button></div><p>Choose your dates and guests.</p><div class="hotel-dates"><div class="hotel-date-field"><span id="hotelStartLabel">Check-in</span><button type="button" id="hotelStartButton" aria-labelledby="hotelStartLabel hotelStartButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckin" name="checkin" type="hidden"></div><div class="hotel-date-field"><span id="hotelEndLabel">Check-out</span><button type="button" id="hotelEndButton" aria-labelledby="hotelEndLabel hotelEndButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckout" name="checkout" type="hidden"></div></div><section id="hotelCalendar" aria-label="Select stay dates" hidden><div class="hotel-calendar-head"><button type="button" id="hotelPrevMonth" aria-label="Previous month">‹</button><strong id="hotelCalendarMonth"></strong><button type="button" id="hotelNextMonth" aria-label="Next month">›</button></div><p id="hotelCalendarHint" aria-live="polite"></p><div class="hotel-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="hotelCalendarDays"></div></section><div class="hotel-guests"><label>Adults<input name="group_adults" type="number" min="1" max="30" value="2" required></label><label>Children<select id="hotelChildren" name="group_children">${[0,1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Rooms<input name="no_rooms" type="number" min="1" max="30" value="1" required></label></div><div id="hotelAges" class="hotel-dates"></div><input type="hidden" name="selected_currency" value="USD"><input type="hidden" name="latitude"><input type="hidden" name="longitude"><input type="hidden" name="map" value="1"><input type="hidden" name="lang" value="en-gb"><button class="hotel-submit" type="submit">Find hotels ↗</button><p class="dialog-footnote">You will continue to Booking.com to search for accommodation in the selected map area, near its centre.</p></form></dialog>`);
+frame.insertAdjacentHTML('beforeend',`<dialog id="hotelDialog" aria-labelledby="hotelTitle"><form id="hotelSearch" action="https://www.booking.com/searchresults.html" method="get" target="_blank" rel="noopener"><div class="hotel-head"><h2 id="hotelTitle"></h2><button type="button" class="quiet" id="hotelClose" aria-label="Close hotel search">×</button></div><p>Choose your dates and guests.</p><div class="hotel-dates"><div class="hotel-date-field"><span id="hotelStartLabel">Check-in</span><button type="button" id="hotelStartButton" aria-labelledby="hotelStartLabel hotelStartButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckin" name="checkin" type="hidden"></div><div class="hotel-date-field"><span id="hotelEndLabel">Check-out</span><button type="button" id="hotelEndButton" aria-labelledby="hotelEndLabel hotelEndButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckout" name="checkout" type="hidden"></div></div><section id="hotelCalendar" aria-label="Select stay dates" hidden><div class="hotel-calendar-head"><button type="button" id="hotelPrevMonth" aria-label="Previous month">‹</button><strong id="hotelCalendarMonth"></strong><button type="button" id="hotelNextMonth" aria-label="Next month">›</button></div><p id="hotelCalendarHint" aria-live="polite"></p><div class="hotel-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="hotelCalendarDays"></div></section><div class="hotel-guests"><label>Adults<input name="group_adults" type="number" min="1" max="30" value="2" required></label><label>Children<select id="hotelChildren" name="group_children">${[0,1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Rooms<input name="no_rooms" type="number" min="1" max="30" value="1" required></label></div><div id="hotelAges" class="hotel-dates"></div><input type="hidden" name="selected_currency" value="USD"><input type="hidden" name="ss" disabled><input type="hidden" name="latitude"><input type="hidden" name="longitude"><input type="hidden" name="map" value="1"><input type="hidden" name="lang" value="en-gb"><button class="hotel-submit" type="submit"></button><p class="dialog-footnote"></p></form></dialog>`);
 const hotelDay=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const hotelZones={'new-zealand':'Pacific/Auckland','costa-rica':'America/Costa_Rica',madeira:'Atlantic/Madeira',iceland:'Atlantic/Reykjavik',namibia:'Africa/Windhoek','south-africa':'Africa/Johannesburg','faroe-islands':'Atlantic/Faroe',lofoten:'Europe/Oslo',patagonia:'America/Argentina/Buenos_Aires','basque-country':'Europe/Madrid'};
 function hotelToday(now=new Date()){
@@ -365,35 +362,52 @@ hotelArea.id='hotelArea';areaLabel.className='hotel-area';areaLabel.append(ht('�
 hotelForm.querySelector('.hotel-head + p').replaceWith(areaLabel);
 for(const key of ['group_adults','no_rooms'])hotelFields[key].inputMode='numeric';
 const hotelNote=hotelForm.querySelector('.dialog-footnote'),hotelSubmit=hotelForm.querySelector('.hotel-submit');
-const bookingButton=document.createElement('button');bookingButton.type='submit';bookingButton.dataset.hotelProvider='booking';bookingButton.className='quiet hotel-booking';bookingButton.textContent=ht('Поиск на Booking.com ↗','Search on Booking.com ↗');hotelSubmit.after(bookingButton);
-const hotelStatus=document.createElement('div');hotelStatus.id='hotel-service-status';hotelStatus.hidden=true;get('stay22-map').before(hotelStatus);
-hotelSubmit.textContent=ht('Показать карту отелей','Show hotel map');
+hotelSubmit.textContent=ht('Открыть карту Booking.com ↗','Open map on Booking.com ↗');
 hotelFields.lang.value=ht('ru','en-gb');
-let hotelPlaces=[],hotelSearchState=null;
+get('hotelTitle').textContent=ht('Поиск жилья','Find a stay');
+let hotelPlaces=[];
 function availableHotelAreas(){
- const point=normalized().find(p=>p.label===activeMapLabel);
+ const areas=[],points=normalized();
+ const point=points.find(p=>p.label===activeMapLabel)||(!activeMapLabel&&points.length===1?points[0]:null);
  const mapCenter=select.dataset.active==='google'&&googleMap?.getCenter();
- const focus=mapCenter?{lat:mapCenter.lat(),lng:mapCenter.lng(),zoom:googleMap.getZoom()}:view;
- const areas=[];
- if(point)areas.push({key:'point:'+point.label,title:point.name,center:{lat:point.lat,lng:point.lon},zoom:9});
- if(focus&&focus.zoom>=9&&!pendingGoogleFit&&select.dataset.active!=='scheme'&&(!point||Math.abs(point.lat-focus.lat)+Math.abs(point.lon-focus.lng)>.01))areas.push({key:'area',title:ht('В центре выбранного участка карты','Near the map centre'),center:focus,zoom:Math.max(9,Math.min(14,Math.round(focus.zoom)-1))});
+ const focus=mapCenter&&{lat:mapCenter.lat(),lng:mapCenter.lng(),zoom:googleMap.getZoom()};
+ const towns=window.YuraHotelTowns||[];
+ let base=null;
+ const googlePick=!get('google-place-panel').hidden&&routePoints.find(p=>p.key===activeRoutePoint&&p.key.startsWith('google:'));
+ const coords=googlePick?.query?.split(',').map(Number);
+ if(coords?.length===2&&coords.every(Number.isFinite)){
+  areas.push({key:'google',title:ht('Точка на Google Картах','Selected Google Maps location'),center:{lat:coords[0],lng:coords[1]}});
+ }else if(point){
+  const item=regionConfig?.places?.find(p=>String(p.id)===point.label);
+  const title=item?.shortName||point.name;
+  areas.push({key:'point:'+point.label,title,center:{lat:point.lat,lng:point.lon}});
+  if(item)base=towns.find(t=>t.id===window.YuraHotelStarts?.[item.id]&&t.name!==title);
+ }
+ const first=areas[0]?.center;
+ if(focus&&!pendingGoogleFit&&focus.zoom>=7&&(!fittedSize||points.length<all.length)&&(!first||Math.abs(first.lat-focus.lat)+Math.abs(first.lng-focus.lng)>.01)){
+  areas.push({key:'area',title:ht('Центр выбранной области','Map centre'),center:focus});
+ }
+ function addTown(town,suggested=false){
+  const name=town.group?town.name+', '+town.group:town.name;
+  const title=areas.some(a=>a.title===name)?name+ht(' · центр',' · town centre'):name;
+  areas.push({key:'town:'+town.id,title,suggested,center:{lat:town.lat,lng:town.lon}});
+ }
+ if(base)addTown(base,true);
  const title=regionConfig?.title||document.title;
- areas.push({key:'region',title:ht('Весь регион — ','Entire region — ')+title,search:({'south-africa':'South Africa','lofoten':'Lofoten, Norway','basque-country':'Basque Country, Spain','patagonia':'Patagonia','faroe-islands':'Faroe Islands'})[regionConfig?.slug]||title});
- for(const town of (window.YuraHotelTowns||[]))areas.push({key:'town:'+town.id,title:town.group?town.name+', '+town.group:town.name,center:{lat:town.lat,lng:town.lon},zoom:11});
+ const destinations={'new-zealand':'New Zealand','costa-rica':'Costa Rica','madeira':'Madeira, Portugal','iceland':'Iceland','namibia':'Namibia','south-africa':'South Africa','lofoten':'Lofoten, Norway','basque-country':'Basque Country, Spain','patagonia':'Patagonia','faroe-islands':'Faroe Islands'};
+ areas.push({key:'region',title:mobileLayout.matches?title:ht('Весь регион — ','Entire region — ')+title,search:destinations[regionConfig?.slug]||title});
+ for(const town of towns)if(town.id!==base?.id)addTown(town);
  return areas;
 }
 function hotelContext(){return hotelPlaces.find(p=>p.key===hotelArea.value)||hotelPlaces[0];}
 function prepareHotelSearch(){
  const context=hotelContext();if(!context)return false;
- const broad=!context.center, family=Number(hotelFields.group_children.value)>0;
+ const broad=!context.center;
  for(const field of ['latitude','longitude'])hotelFields[field].disabled=broad;
- let destination=hotelFields.ss;if(!destination){destination=document.createElement('input');destination.type='hidden';destination.name='ss';hotelForm.append(destination);}
+ const destination=hotelFields.ss;
  destination.disabled=!broad;destination.value=context.search||'';
  if(!broad){hotelFields.latitude.value=context.center.lat.toFixed(6);hotelFields.longitude.value=context.center.lng.toFixed(6);}
- hotelSubmit.hidden=hotelSubmit.disabled=broad||family||!stay22AffiliateId;
- get('hotelTitle').textContent=ht('Поиск жилья','Find a stay');
- bookingButton.classList.toggle('hotel-primary',hotelSubmit.disabled);
- hotelNote.textContent=family?ht('Booking.com учтёт возраст каждого ребёнка.','Booking.com will include each child’s age in the search.'):broad?ht('Выберите город или место, чтобы увидеть цены на карте. По всему региону можно искать на Booking.com.','Choose a town or place to see prices on the map. You can search the whole region on Booking.com.'):ht('Цены на карте указаны за ночь в долларах США. Проверьте сумму за весь срок при бронировании.','Map prices are per night in USD. Check the total for your stay before booking.');
+ hotelNote.textContent=ht('Карта с ценами в долларах США откроется в новой вкладке.','The map will open in a new tab with prices in USD.');
  hotelFields.no_rooms.setCustomValidity(Number(hotelFields.no_rooms.value)>Number(hotelFields.group_adults.value)?ht('В каждом номере должен быть хотя бы один взрослый.','Select at least one adult per room.'):'');
  return true;
 }
@@ -405,84 +419,76 @@ function ensureHotelRange(){
 hotelArea.onchange=()=>{closeHotelCalendar();ensureHotelRange();prepareHotelSearch()};
 for(const el of [hotelFields.no_rooms,hotelFields.group_adults])el.addEventListener('input',prepareHotelSearch);
 function hotelEvent(event){document.dispatchEvent(new CustomEvent('ys:analytics',{detail:{event}}));}
-function hotelAlternative(state){
- const edit=document.createElement('button');edit.type='button';edit.className='quiet';edit.onclick=()=>openHotelSearch(true);
- const dates=[state.checkin,state.checkout].map(d=>new Date(d+'T12:00:00')),format=new Intl.DateTimeFormat(ht('ru-RU','en-GB'),{day:'numeric',month:'short'});
- const guests=new Intl.PluralRules(ht('ru','en')).select(+state.adults);
- const people=state.adults+' '+(hotelEn?(guests==='one'?'guest':'guests'):({one:'гость',few:'гостя',many:'гостей'})[guests]||'гостей');
- const period=format.formatRange?format.formatRange(...dates):dates.map(v=>format.format(v)).join(' – ');
- edit.classList.add('hotel-edit');edit.setAttribute('aria-haspopup','dialog');
- edit.title=ht('Изменить даты, гостей или район поиска','Edit dates, guests or location');
- edit.setAttribute('aria-label',edit.title+' · '+state.context.title+' · '+period+' · '+people);
- const link=document.createElement('a');link.textContent='Booking.com ↗';link.href=state.url;link.target='_blank';link.rel='noopener';
- link.title=ht('Искать на Booking.com — ','Search Booking.com — ')+state.context.title;
- link.setAttribute('aria-label',link.title);
- link.onclick=()=>hotelEvent('open_hotel_provider');
- const area=document.createElement('span');area.textContent=state.context.title;
- area.className='stay-area';
- const when=document.createElement('span');when.className='stay-dates';
- when.textContent=period.replace(/\s*[–-]\s*/g,'–')+' · '+people;
- edit.append(area,when);
- stayRefresh.title=ht('Вернуть исходный район поиска','Show original search area')+' · '+state.context.title;
- stayRefresh.setAttribute('aria-label',stayRefresh.title);
- hotelStatus.replaceChildren(edit,stayRefresh,link);
-}
 const hotelDatesKey='ys-stay-dates:'+regionConfig?.slug;
 function loadHotelDates(){
  try{
   const stay=JSON.parse(sessionStorage.getItem(hotelDatesKey));
   if(!stay||stay.checkin<hotelToday()||stay.checkout<=stay.checkin)return;
   for(const key of ['checkin','checkout'])if(!/^\d{4}-\d{2}-\d{2}$/.test(stay[key])||hotelDay(new Date(stay[key]+'T12:00:00'))!==stay[key])return;
+  for(const key of ['group_adults','no_rooms'])if(!Number.isInteger(+stay[key])||+stay[key]<1||+stay[key]>30)return;
+  if(+stay.no_rooms>+stay.group_adults)return;
   for(const key of ['checkin','checkout','group_adults','no_rooms'])hotelFields[key].value=stay[key];
+  if(Array.isArray(stay.ages)&&stay.ages.length<=4&&stay.ages.every(age=>/^(?:[0-9]|1[0-7])$/.test(age))){
+   hotelFields.group_children.value=String(stay.ages.length);renderChildAges(stay.ages);
+  }
+  if(stay.origin===hotelPlaces[0].key&&hotelPlaces.some(x=>x.key===stay.destination))hotelArea.value=stay.destination;
  }catch{}
 }
-function openHotelSearch(editing=false){
+let hotelOrigin='';
+function openHotelSearch(){
  setViewFromActive();
+ const previous=hotelArea.value,priorOrigin=hotelOrigin;
  hotelPlaces=availableHotelAreas();
- const previous=editing&&hotelSearchState;
- if(previous){
-  const pos=hotelPlaces.findIndex(x=>x.key===previous.context.key);
-  if(pos<0)hotelPlaces.unshift(previous.context);else hotelPlaces[pos]=previous.context;
-  hotelFields.checkin.value=previous.checkin;hotelFields.checkout.value=previous.checkout;
-  hotelFields.group_adults.value=previous.adults;hotelFields.no_rooms.value=previous.rooms;
-  hotelFields.group_children.value='0';get('hotelAges').replaceChildren();
- }
- hotelArea.replaceChildren(...hotelPlaces.map(p=>new Option(p.key==='region'&&mobileLayout.matches?titleForRegion():p.title,p.key)));
- function titleForRegion(){return regionConfig?.title||document.title}
- if(previous)hotelArea.value=previous.context.key;
- if(!previous&&!hotelFields.checkin.value)loadHotelDates();
- ensureHotelRange();closeHotelCalendar();prepareHotelSearch();get('hotelDialog').showModal();get('hotelDialog').scrollTop=0;
+ const first=hotelPlaces[0];
+ hotelOrigin=first.center?first.key+'@'+first.center.lat.toFixed(5)+','+first.center.lng.toFixed(5):first.key;
+ hotelArea.replaceChildren(...hotelPlaces.map(p=>{
+  const option=new Option(p.title,p.key);
+  if(!p.suggested)return option;
+  const group=document.createElement('optgroup');group.label=ht('Удобная отправная точка','Suggested starting point');group.append(option);return group;
+ }));
+ if(priorOrigin===hotelOrigin&&hotelPlaces.some(x=>x.key===previous))hotelArea.value=previous;
+ if(!hotelFields.checkin.value)loadHotelDates();
+ ensureHotelRange();closeHotelCalendar();prepareHotelSearch();
+ get('hotelDialog').showModal();get('hotelDialog').scrollTop=0;
+ hotelEvent('hotel_search');
 }
 function hotelButton(){
- const button=get('map-hotels'),opened=select.value==='stay22';
- const caption=opened?ht('К местам','Places map'):ht('Отели здесь','Hotels here');
- button.textContent=mobileLayout.matches&&!opened?ht('Отели','Hotels'):caption;
- button.title=opened?ht('Вернуться к карте мест','Back to the places map'):ht('Найти жильё в этой области','Find accommodation in this area');
+ const button=get('map-hotels');
+ const caption=ht('Отели здесь','Hotels here');
+ button.textContent=mobileLayout.matches?ht('Отели','Hotels'):caption;
+ button.title=ht('Найти жильё на карте','Find accommodation on the map');
  button.setAttribute('aria-label',caption);
+ button.setAttribute('aria-haspopup','dialog');
 }
 get('map-hotels').onclick=()=>{
  if(routePicking){routePicking=null;endMapPick()}
- if(select.value==='stay22'){select.value=googleMap?'google':'scheme';switchLayer();return}
- openHotelSearch(false);
+ openHotelSearch();
 };
 get('hotelClose').onclick=()=>get('hotelDialog').close();
-get('hotelDialog').addEventListener('close',syncHotelSize);
 get('hotelCheckin').onchange=syncHotelDates;
-get('hotelChildren').onchange=()=>{const ages=[...get('hotelAges').querySelectorAll('select')].map(el=>el.value);get('hotelAges').innerHTML=Array.from({length:Number(get('hotelChildren').value)},(_,i)=>`<label>Child age ${i+1}<select name="age" required><option value="">Choose</option>${Array.from({length:18},(_,age)=>`<option value="${age}">${age}</option>`).join('')}</select></label>`).join('');get('hotelAges').querySelectorAll('select').forEach((el,i)=>el.value=ages[i]||'');prepareHotelSearch();};
-hotelForm.onsubmit=async e=>{
+function renderChildAges(ages){
+ const count=Number(hotelFields.group_children.value),holder=get('hotelAges');
+ holder.replaceChildren();
+ for(let i=0;i<count;i++){
+  const label=document.createElement('label'),child=document.createElement('select');
+  label.textContent=count===1?ht('Возраст ребёнка','Child’s age'):ht('Возраст ребёнка № '+(i+1),'Age of child '+(i+1));
+  child.name='age';child.required=true;child.add(new Option(ht('Выберите','Choose'),''));
+  for(let n=0;n<18;n++)child.add(new Option(String(n),String(n)));
+  child.value=ages[i]??'';label.append(child);holder.append(label);
+ }
+}
+const hotelAges=()=>Array.from(get('hotelAges').querySelectorAll('select'),el=>el.value);
+get('hotelChildren').onchange=()=>{renderChildAges(hotelAges());prepareHotelSearch();};
+hotelForm.onsubmit=e=>{
  const today=hotelToday();
  if(!hotelFields.checkin.value||hotelFields.checkin.value<today){
   e.preventDefault();closeHotelCalendar();ensureHotelRange();openHotelCalendar('start');return;
  }
  syncHotelDates();
  if(!prepareHotelSearch()||!hotelForm.reportValidity()){e.preventDefault();return;}
- try{sessionStorage.setItem(hotelDatesKey,JSON.stringify(Object.fromEntries(['checkin','checkout','group_adults','no_rooms'].map(k=>[k,hotelFields[k].value]))))}catch{}
- if(e.submitter===bookingButton||hotelSubmit.disabled){hotelEvent('open_hotel_provider');return;}
- e.preventDefault();
- const context=hotelContext();
- hotelSearchState={context,checkin:hotelFields.checkin.value,checkout:hotelFields.checkout.value,adults:hotelFields.group_adults.value,rooms:hotelFields.no_rooms.value,url:hotelForm.action+'?'+new URLSearchParams(new FormData(hotelForm))};
- get('hotelDialog').close();mobilePane('map');select.value='stay22';await switchLayer(false,true);
- hotelEvent('hotel_search');
+ const stay=Object.fromEntries(['checkin','checkout','group_adults','no_rooms'].map(k=>[k,hotelFields[k].value]));
+ try{sessionStorage.setItem(hotelDatesKey,JSON.stringify({...stay,ages:hotelAges(),origin:hotelOrigin.startsWith('point:')||hotelOrigin==='region'?hotelPlaces[0].key:'',destination:hotelArea.value}))}catch{}
+ hotelEvent('open_hotel_provider');
 };
 const originalDraw=drawMap;drawMap=function(...args){originalDraw(...args);sync();};
 function googleFallback(){
@@ -504,75 +510,13 @@ async function initGoogle(){if(googleMap)return;if(window.YuraAuthFailed)throw E
  }
  googleMap=new google.maps.Map(get('google-map'),{center:regionConfig?.center||(nz?{lat:-41,lng:173}:{lat:9.7,lng:-84}),zoom:regionConfig?.zoom||(nz?5:7),mapTypeId:'roadmap',renderingType,isFractionalZoomEnabled:false,tilt:0,heading:0,tiltInteractionEnabled:false,headingInteractionEnabled:false,mapTypeControl:!regionConfig?.slug,streetViewControl:true,fullscreenControl:false,gestureHandling:'greedy',clickableIcons:true});if(Boolean(regionConfig?.slug)){const switcher=document.createElement('div');switcher.className='ys-map-style';switcher.setAttribute('role','group');switcher.setAttribute('aria-label','Map appearance');const labels=['Map','Satellite'];['roadmap','hybrid'].forEach((type,i)=>{const button=document.createElement('button');button.type='button';button.textContent=labels[i];button.setAttribute('aria-pressed',String(i===0));button.onclick=()=>googleMap.setMapTypeId(type);switcher.append(button);});googleMap.controls[google.maps.ControlPosition.TOP_LEFT].push(switcher);googleMap.addListener('maptypeid_changed',()=>{[...switcher.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(googleMap.getMapTypeId()===(i?'hybrid':'roadmap'))));});} googleMap.addListener('zoom_changed',drawGoogle);googleMap.addListener('dragstart',releaseOverview);googleMap.addListener('click',async e=>{const ticket=++googlePlaceRevision;get('google-place-panel').hidden=true;if(routePicking&&e.latLng){e.stop?.();const key=addGoogleRoutePoint(e);finishRoutePick(key);return;}if(!e.placeId)return;e.stop();const key='google:'+e.placeId;if(!routePoints.some(p=>p.key===key)){routePoints.push({key,name:'Place on Google Maps',query:e.latLng?e.latLng.lat()+','+e.latLng.lng():'place',placeId:e.placeId});document.querySelectorAll('#routeDialog .route-field select').forEach(el=>el.add(new Option('Place on Google Maps',key)));}if(routePicking){finishRoutePick(key);return;}activeRoutePoint=key;setRouteEndpoint('destination',key);get('map-route').classList.add('route-suggested');const body=get('google-place-body');get('google-place-panel').hidden=false;activeMapLabel=null;document.dispatchEvent(new CustomEvent('yura:preview-close'));body.textContent='Loading place information…';try{await google.maps.importLibrary('places');if(ticket!==googlePlaceRevision||select.value!=='google')return;const details=document.createElement('gmp-place-details'),request=document.createElement('gmp-place-details-place-request');request.place=e.placeId;details.append(request,document.createElement('gmp-place-all-content'));const fallback=()=>{body.textContent='Could not load the information. ';const a=document.createElement('a');a.textContent='Open in Google Maps ↗';a.href='https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query:'place',query_place_id:e.placeId});a.target='_blank';a.rel='noopener';body.append(a);};details.addEventListener('gmp-error',fallback);const routeLink=document.createElement('a');routeLink.className='route-link';routeLink.textContent='Directions ↗';routeLink.href=directionsURL(null,{query:e.latLng?e.latLng.lat()+','+e.latLng.lng():'place',placeId:e.placeId},'driving');routeLink.target='_blank';routeLink.rel='noopener';body.replaceChildren(routeLink,details);}catch{body.textContent='Information is temporarily unavailable.'}});
 }
-const stayFrame=get('stay22-map');
-let stayFrameBox='',stayResizeJob=0;
-function staySize(){
- if(select.value!=='stay22'||stayFrame.hidden)return '';
- const {clientWidth:w,clientHeight:h}=stayFrame;
- return w&&h?w+'x'+h:'';
-}
-function syncHotelSize(){
- if(select.value!=='stay22')return;
- const size=staySize();
- if(!size||!stayFrameBox)return;
- if(size===stayFrameBox)return;
- clearTimeout(stayResizeJob);
- stayResizeJob=setTimeout(()=>{
-  const current=staySize();
-  if(!current||current===stayFrameBox||get('hotelDialog').open)return;
-  // Stay22 falls back to street zoom on a frame resize, even with an explicit initial zoom.
-  showStay22(true,true);
- },280);
-}
-const stayObserver=new ResizeObserver(syncHotelSize);
-stayObserver.observe(stayFrame);
-const stayRefresh=document.createElement('button');
-stayRefresh.type='button';stayRefresh.className='stay-refresh';
-stayRefresh.onclick=()=>showStay22(true,true);
-const originalArea=document.createElement('span');originalArea.textContent=ht('К центру','Recenter');
-stayRefresh.append(originalArea);
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!e.defaultPrevented&&select.value==='stay22'&&!document.querySelector('dialog[open]')&&!document.fullscreenElement&&!frame.classList.contains('map-expanded')&&matchMedia('(min-width:500px) and (max-height:574px) and (orientation:landscape), (min-width:701px) and (max-height:656px)').matches){
-  e.preventDefault();get('map-hotels').click();get('map-hotels').focus({preventScroll:true});
- }
-});
-let stayReadyTimer=0;
-function stayReady(){
- clearTimeout(stayReadyTimer);
- stayRefresh.removeAttribute('aria-busy');
- stayFrame.removeAttribute('aria-busy');
-}
-stayFrame.addEventListener('load',stayReady);
-function startStay(url,force){
- clearTimeout(stayResizeJob);
- stayFrameBox=staySize();
- if(!force&&stayFrame.src===url)return;
- stayRefresh.setAttribute('aria-busy','true');stayFrame.setAttribute('aria-busy','true');
- clearTimeout(stayReadyTimer);stayReadyTimer=setTimeout(stayReady,10000);
- stayFrame.src=url;
-}
-function showStay22(force=false,restore=false){
- if(!stay22AffiliateId||!hotelSearchState)return false;
- const {context,checkin,checkout,adults,rooms}=hotelSearchState;
- const {center,zoom}=context;
- const params=new URLSearchParams({aid:stay22AffiliateId,lat:String(center.lat),lng:String(center.lng),zoom:String(zoom),hidecheckinout:'true',hideguestpicker:'true',unitsystem:'metric',ljs:'en',currency:'USD',supportedcurrencies:'USD',hidecurrency:'true',priceper:'nightly',maincolor:'b6583e',viewmode:'map',listviewexpand:'false',hideenlargemap:'true',hidemainmarker:'true',hideallezbutton:'true',campaign:'yuraseek-'+regionConfig.slug,checkin,checkout,adults,children:'0',rooms});
- if(!restore)hotelAlternative(hotelSearchState);
- startStay('https://www.stay22.com/embed/gm?'+params,force);
- return true;
-}
-async function switchLayer(keepMessage=false,reloadHotels=false){
+async function switchLayer(keepMessage=false){
  setViewFromActive();
  const ticket=++revision,mode=select.value;
  if(!keepMessage)message('');
  get('google-place-panel').hidden=true;++googlePlaceRevision;
  schema.toggleAttribute('hidden',mode!=='scheme');get('google-map').hidden=mode!=='google';
- if(mode!=='stay22'){clearTimeout(stayResizeJob);stayReady();stayFrameBox='';}
- stayFrame.hidden=hotelStatus.hidden=mode!=='stay22';
- for(const id of ['map-zoom-in','map-zoom-out'])get(id).hidden=mode==='stay22';
  frame.dataset.layer=select.dataset.active=mode;hotelButton();
- const legend=frame.querySelector('.trip-catalog-legend');if(legend)legend.hidden=mode==='stay22';
- document.dispatchEvent(new CustomEvent('yura:layer',{detail:mode}));
- if(mode==='stay22'){showStay22(reloadHotels);return;}
  if(mode==='scheme'){originalDraw(visible(),true);syncSchemeSelection();sizeSchemeMarkers();return;}get('map-zoom-out').disabled=false;get('map-zoom-in').disabled=false;
  try{
   await initGoogle();if(ticket!==revision)return;
@@ -582,10 +526,7 @@ async function switchLayer(keepMessage=false,reloadHotels=false){
   else fit();
  }catch{if(ticket===revision)googleFallback();}
 }
-select.onchange=()=>{
- if(select.value==='stay22'){select.value=select.dataset.active||'google';openHotelSearch();return;}
- switchLayer();
-};
+select.onchange=()=>switchLayer();
 if(get('map-fit'))get('map-fit').onclick=()=>{view=null;fit();};get('close-google-place').onclick=()=>{++googlePlaceRevision;get('google-place-panel').hidden=true;};const syncFullscreen=()=>{const b=get('map-fullscreen'),expanded=!!document.fullscreenElement||frame.classList.contains('map-expanded');b.setAttribute('aria-label',expanded?'Exit full screen':'Full screen');b.title=b.getAttribute('aria-label');b.querySelector('path').setAttribute('d',expanded?'M3 8h5V3m8 0v5h5M8 21v-5H3m13 5v-5h5':'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5');setTimeout(()=>{if(googleMap)google.maps.event.trigger(googleMap,'resize');applyPendingGoogleFit();},100);};get('map-fullscreen').onclick=async()=>{if(frame.classList.contains('map-expanded')){frame.classList.remove('map-expanded');}else if(document.fullscreenElement){await document.exitFullscreen();}else if(frame.requestFullscreen){try{await frame.requestFullscreen();}catch{frame.classList.add('map-expanded');}}else{frame.classList.add('map-expanded');}syncFullscreen();};document.addEventListener('fullscreenchange',syncFullscreen);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&frame.classList.contains('map-expanded')&&!document.querySelector('dialog[open]')){frame.classList.remove('map-expanded');syncFullscreen();}});
 document.body.insertAdjacentHTML('beforeend','<dialog id="placeDialog" aria-label="Place details"><div class="dialog-bar"><span>PLACE TO EXPLORE</span><button id="closePlaceDialog" type="button" class="quiet">Close ×</button></div><div id="placeDialogBody"></div></dialog>');
 document.body.insertAdjacentHTML('beforeend','<dialog id="ys-photo-viewer" aria-labelledby="ys-photo-title"><div class="ys-photo-bar"><span id="ys-photo-title"></span><button type="button" aria-label="'+ht('Закрыть фото','Close photo')+'" autofocus></button></div><div class="ys-photo-stage"></div><div class="ys-photo-credit"></div></dialog>');
@@ -895,7 +836,7 @@ get('routeDialog').addEventListener('pointermove',e=>{if(!routeDrag||routeDrag.i
 function finishRouteDrag(e){if(!routeDrag||routeDrag.id!==e.pointerId)return;const drag=routeDrag;routeDrag=null;document.querySelectorAll('#routeDialog .route-point-row').forEach(row=>row.classList.remove('route-dragging','route-drop-target'));if(drag.handle.hasPointerCapture(e.pointerId))drag.handle.releasePointerCapture(e.pointerId);if(e.type==='pointerup'&&drag.from!==drag.to){ignoreRouteClick=true;moveRoutePoint(drag.from,drag.to);}}
 get('routeDialog').addEventListener('pointerup',finishRouteDrag);get('routeDialog').addEventListener('pointercancel',finishRouteDrag);
 get('routeDialog').addEventListener('keydown',e=>{const handle=e.target.closest('.route-drag');if(!handle||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const rows=[...document.querySelectorAll('#routeDialog .route-point-row')],from=rows.indexOf(handle.closest('.route-point-row'));moveRoutePoint(from,from+(e.key==='ArrowUp'?-1:1));});
-get('map-route').onclick=async()=>{if(select.value==='stay22'){select.value=googleMap?'google':'scheme';await switchLayer();}get('map-route').classList.remove('route-suggested');routePicking=null;endMapPick();updateRoute();get('routeDialog').showModal();get('routeDialog').scrollTop=0;};get('route-close').onclick=()=>{routePicking=null;get('routeDialog').close();};get('routeDialog').addEventListener('cancel',()=>routePicking=null);
+get('map-route').onclick=async()=>{get('map-route').classList.remove('route-suggested');routePicking=null;endMapPick();updateRoute();get('routeDialog').showModal();get('routeDialog').scrollTop=0;};get('route-close').onclick=()=>{routePicking=null;get('routeDialog').close();};get('routeDialog').addEventListener('cancel',()=>routePicking=null);
 ['origin','destination','mode'].forEach(k=>get('route-'+k).onchange=updateRoute);
 get('route-swap').onclick=()=>{if(swap.disabled)return;const a=get('route-origin').value;get('route-origin').value=get('route-destination').value;get('route-destination').value=a;get('route-stops').append(...[...get('route-stops').children].reverse());updateRoute();};
 get('route-launch').addEventListener('click',e=>{if(!get('route-launch').hasAttribute('href'))e.preventDefault();});

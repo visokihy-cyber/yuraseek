@@ -61,8 +61,7 @@ export function enhanceCatalogue(){
  }
  const frame=document.querySelector('#geography .mapframe');
  if(legend.parentElement!==frame)frame?.prepend(legend);
- const layer=()=>{legend.hidden=frame?.dataset.layer==='stay22';};
- layer();document.addEventListener('yura:layer',layer);
+
 document.addEventListener('click',e=>{if(e.target.closest('[data-design-pick]'))finishSelection();});document.addEventListener('change',e=>{if(e.target.matches('[data-pick]'))finishSelection();},true);
  function finishSelection(){queueMicrotask(()=>{document.dispatchEvent(new CustomEvent('yura:clear-map-point'));if(matchMedia('(max-width:700px)').matches&&document.getElementById('placeDialog')?.open)document.getElementById('placeDialog').close();document.getElementById('closeMapDetail')?.click();document.querySelector('.preview-close')?.click();update();});}
  document.addEventListener('ys:trip-selection',finishSelection);update();

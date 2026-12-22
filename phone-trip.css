@@ -156,9 +156,7 @@ body #ys-collection .phone-exports h3{scroll-margin-top:78px}
  body.country-page.trip-pilot .mapframe .map-tools .phone-map-settings{padding-inline:7px;min-width:0}
  body.country-page.trip-pilot .mapframe .map-tools #map-fullscreen{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;width:42px;padding:7px}
  body.country-page.trip-pilot .mapframe .map-tools.phone-settings-open #map-reset{order:4;display:inline-flex!important}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools:not(.phone-settings-open) #map-reset{display:inline-flex!important}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .map-tools #map-reset{padding:5px 8px;min-height:42px}
- body.country-page.trip-pilot .mapframe[data-layer=stay22] .trip-catalog-legend{display:none!important}
+
  body.country-page.trip-pilot .mapframe #map-preview:not([hidden]){position:static!important;box-sizing:border-box;order:5;flex:0 0 auto;width:100%;max-width:none;border-radius:0;border:0;border-top:1px solid #dce5e7;box-shadow:none}
 }
 

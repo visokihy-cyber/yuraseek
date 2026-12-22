@@ -302,3 +302,12 @@ body.home-trip .home-chat-more[open]>div{padding-top:12px}
 }
 
 body.home-trip :is(.photo-panel,.country .photo) picture{display:contents}
+body.home-trip footer .ys-attributions{font-size:14px}
+body.home-trip footer .ys-attributions summary{font-size:14px}
+body.home-trip #ys-photo-sources h3{margin:20px 0 6px;font:600 16px/1.35 system-ui,sans-serif;color:#233f50}
+body.home-trip #ys-photo-sources ul{display:block;padding:0;margin:0;list-style:none}
+body.home-trip #ys-photo-sources li{display:grid;grid-template-columns:30% minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:7px 0;border-bottom:1px solid #e1e9ec}
+body.home-trip #ys-photo-sources li>span:first-child{font-weight:600;color:#2c4a59}
+body.home-trip #ys-photo-sources a{color:#315569;text-underline-offset:3px}
+body.home-trip #ys-photo-sources a:hover{color:#893a24}
+@media(max-width:900px){body.home-trip #ys-photo-sources li{grid-template-columns:1fr;padding-block:9px}}

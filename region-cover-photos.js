@@ -1,4 +1,35 @@
 (function(){
+  const sourceList=document.getElementById('ys-cover-sources');
+  const sources=new Map(Array.from(sourceList?.children||[],row=>[row.dataset.region,row]));
+  function updateSource(link,slug,src,o){
+    if(!sourceList||!src)return;
+    const photo=src.replace(/^\//,'').replace('-480.webp','-960.webp').replace(/^(destination-(?:new-zealand|costa-rica))\.jpg$/,'$1-960.webp');
+    const old=sources.get(slug);sources.delete(slug);
+    const name=link.querySelector('h3')?.textContent||'';
+    if(old?.dataset.photo===photo&&old.firstElementChild.textContent===name)return;
+    const title=document.createElement('span'),by=document.createElement('span');
+    title.textContent=name;
+    if(old?.dataset.photo===photo){old.firstElementChild.replaceWith(title);return;}
+    const en=document.documentElement.lang==='en';
+    if(o?.src)by.textContent=o.creditText||(en?'YuraSeek collection':'Из коллекции YuraSeek');
+    else{
+      const meta=window.YS_CONTENT?.carousels?.[slug]?.find(p=>p.src===photo);
+      const html=en?meta?.creditHTMLEn:meta?.creditHTML;
+      if(html){
+        const tpl=document.createElement('template');tpl.innerHTML=html;
+        const links=Array.from(tpl.content.querySelectorAll('a')).filter(a=>a.protocol==='https:');
+        for(const a of links){
+          const ref=document.createElement('a');ref.href=a.href;ref.textContent=a.textContent;ref.target='_blank';ref.rel='noopener';
+          if(by.childNodes.length)by.append(' · ');
+          by.append(ref);
+        }
+        if(!by.textContent)by.textContent=tpl.content.textContent;
+      }
+    }
+    if(!by.textContent){old?.remove();return;}
+    const row=document.createElement('li');row.dataset.region=slug;row.dataset.photo=photo;row.append(title,by);
+    if(old)old.replaceWith(row);else sourceList.append(row);
+  }
   for(const link of document.querySelectorAll('a.country')){
     const slug=new URL(link.href).pathname.split('/').pop().replace(/\.html$/,'');
     const o=window.YS_CONTENT?.countries?.[slug]?.cover,img=link.querySelector('.photo img');
@@ -12,6 +43,7 @@
       const attrs={sizes:'(max-width:700px) 100px, (max-width:1099px) 46vw, 390px',srcset:small+' 480w, '+large+' 960w',src:small};
       for(const [key,value] of Object.entries(attrs))if(img.getAttribute(key)!==value)img.setAttribute(key,value);
     }
+    updateSource(link,slug,src,o);
     if(!o)continue;
     if(o.src&&o.alt){
       if(document.documentElement.lang!=='en')img.alt=o.alt;
@@ -20,4 +52,5 @@
     }
     img.style.objectPosition=(o.focusX??50)+'% '+(o.focusY??50)+'%';
   }
+  for(const row of sources.values())row.remove();
 })();

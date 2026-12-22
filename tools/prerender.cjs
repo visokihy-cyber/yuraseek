@@ -45,9 +45,60 @@ async function build(file){
   .replace(/<script data-initial-pane>[\s\S]*?<\/script>/g,'')
   .replace(/<body[^>]*>/,m=>m+'<script data-initial-pane>if(location.hash==="#geography"&&matchMedia("(max-width:700px)").matches){document.body.dataset.pane="map";document.body.classList.add("country-map-mode")}</script>')
   .replace('<main id="cards"',()=>nav.outerHTML+'<main id="cards"');
- if(!output.includes('href="/trip-collection.css'))output=output.replace('</head>','<link rel="stylesheet" href="/trip-collection.css?v=20261222-07"></head>');
+ if(!output.includes('href="/trip-collection.css'))output=output.replace('</head>','<link rel="stylesheet" href="/trip-collection.css?v=20261222-08"></head>');
  fs.writeFileSync(path.join(root,file),output);console.log(file,count);
  dom.window.close();
+}
+function photoSources(doc,db,sample,content,english){
+ const panel=doc.getElementById('ys-photo-sources');
+ if(!panel)throw Error('Missing photo sources section');
+ const t=(ru,en)=>english?en:ru,make=(tag,txt)=>{const node=doc.createElement(tag);node.textContent=txt;return node};
+ const base={
+  'destination-new-zealand-960.webp':'[Krzysztof Golik](https://commons.wikimedia.org/wiki/File:Milford_Sound_in_Fiordland_National_Park_12.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)',
+  'destination-costa-rica-960.webp':'[Rhododendrites](https://commons.wikimedia.org/wiki/File:Arenal_volcano_(70785p)_(cropped).jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)'
+ };
+ const reference=(name,href)=>{
+  if(new URL(href).protocol!=='https:')throw Error('Invalid photo source');
+  const a=make('a',name);a.href=href;a.target='_blank';a.rel='noopener';return a;
+ };
+ const photoName=src=>src.replace(/^\//,'').replace('-480.webp','-960.webp').replace(/^(destination-(?:new-zealand|costa-rica))\.jpg$/,'$1-960.webp');
+ const credit=(name,photo,links,uploaded)=>{
+  const li=make('li',''),title=make('span',name),by=make('span','');
+  li.dataset.photo=photoName(photo);
+  if(uploaded){
+   by.textContent=links||t('Из коллекции YuraSeek','YuraSeek collection');
+  }else{
+   const tags=Array.from((links||'').matchAll(/\[([^\]]+)\]\((https:\/\/.+?)\)(?=\s*·|\s*$)/g));
+   if(tags.length<2)throw Error('Review credit and licence for '+photo);
+   by.append(reference(tags[0][1],tags[0][2]),' · ',reference(tags[1][1],tags[1][2]));
+  }
+  li.append(title,by);return li;
+ };
+ const covers=make('ul',''),example=make('ul','');
+ covers.id='ys-cover-sources';
+ for(const link of doc.querySelectorAll('a.country')){
+  const id=link.pathname.split('/').pop().replace(/\.html$/,''),r=db.regions.find(x=>x.slug===id);
+  if(!r)throw Error('Missing region '+id);
+  const own=content.countries[id]?.cover;
+  const img=link.querySelector('img'),photo=photoName(own?.src||r.home.image);
+  if(photoName(img.getAttribute('src')||'')!==photo)throw Error('Review home cover for '+id);
+  const links=own?.src?own.creditText:base[photo]||r.places.find(p=>p.photo===photo)?.creditText||r.home.creditText;
+  const li=credit(link.querySelector('h3').textContent,photo,links,!!own?.src);li.dataset.region=id;
+  covers.append(li);
+ }
+ const madeira=db.regions.find(x=>x.slug==='madeira');
+ for(const p of sample.points){
+  const origin=madeira.places.find(x=>x.photo===p.photo&&x.id===p.id);
+  example.append(credit(p.shortName||p.name,p.photo,origin?.creditText,false));
+ }
+ const geo=make('p',t('Координаты городов предоставлены ','Town coordinates from '));
+ geo.append(reference('GeoNames','https://www.geonames.org/'),' · ',reference('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'));
+ panel.replaceChildren(
+  make('p',t('Снимки в верхней галерее — из личного архива Юрия. Фотографии на странице уменьшены и кадрированы.','The opening gallery features photographs from Yury’s personal collection. Photos on this page have been resized and cropped.')),
+  make('h3',t('Обложки регионов','Destination covers')),covers,
+  make('h3',t('Поездка по Мадейре','Madeira trip')),example,geo
+ );
+ return panel.outerHTML;
 }
 function buildHomeExample(){
  const db=JSON.parse(fs.readFileSync(path.join(root,'regions.json'),'utf8'));
@@ -81,6 +132,8 @@ function buildHomeExample(){
   const payload=JSON.stringify({...sample,config:example.config}).replace(/</g,'\\u003c');
   run('data=JSON.parse('+JSON.stringify(payload)+');shortNames=data.points.map(p=>p.shortName||p.name);showExample()');
   const doc=dom.window.document;
+  const credits=photoSources(doc,db,sample,JSON.parse(read('site-content.json')),english);
+  source=source.replace(/<div id="ys-photo-sources">[\s\S]*?<\/div>/,()=>credits);
   if(doc.querySelectorAll('#home-demo-places a').length!==6||doc.querySelectorAll('#home-text-example a').length!==6)throw Error('Missing example links');
   const seed='<script type="application/json" id="home-demo-data">'+payload+'</script>';
   source=source.replace(/<div class="home-text-example" id="home-text-example">[\s\S]*?<\/div><\/figure>/,()=>doc.getElementById('home-text-example').outerHTML+'</figure>')

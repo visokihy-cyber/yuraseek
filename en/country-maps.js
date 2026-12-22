@@ -292,7 +292,7 @@ function sync(fitChanged=true){syncSchemeSelection();if(select.value==='scheme')
 }
 
 
-frame.insertAdjacentHTML('beforeend',`<dialog id="hotelDialog" aria-labelledby="hotelTitle"><form id="hotelSearch" action="https://www.booking.com/searchresults.html" method="get" target="_blank" rel="noopener"><div class="hotel-head"><h2 id="hotelTitle"></h2><button type="button" class="quiet" id="hotelClose" aria-label="Close hotel search">×</button></div><p>Choose your dates and guests.</p><div class="hotel-dates"><div class="hotel-date-field"><span id="hotelStartLabel">Check-in</span><button type="button" id="hotelStartButton" aria-labelledby="hotelStartLabel hotelStartButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckin" name="checkin" type="hidden"></div><div class="hotel-date-field"><span id="hotelEndLabel">Check-out</span><button type="button" id="hotelEndButton" aria-labelledby="hotelEndLabel hotelEndButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckout" name="checkout" type="hidden"></div></div><section id="hotelCalendar" aria-label="Select stay dates" hidden><div class="hotel-calendar-head"><button type="button" id="hotelPrevMonth" aria-label="Previous month">‹</button><strong id="hotelCalendarMonth"></strong><button type="button" id="hotelNextMonth" aria-label="Next month">›</button></div><p id="hotelCalendarHint" aria-live="polite"></p><div class="hotel-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="hotelCalendarDays"></div></section><div class="hotel-guests"><label>Adults<input name="group_adults" type="number" min="1" max="30" value="2" required></label><label>Children<select id="hotelChildren" name="group_children">${[0,1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Rooms<input name="no_rooms" type="number" min="1" max="30" value="1" required></label></div><div id="hotelAges" class="hotel-dates"></div><input type="hidden" name="selected_currency" value="USD"><input type="hidden" name="ss" disabled><input type="hidden" name="latitude"><input type="hidden" name="longitude"><input type="hidden" name="map" value="1"><input type="hidden" name="lang" value="en-gb"><button class="hotel-submit" type="submit"></button><p class="dialog-footnote"></p></form></dialog>`);
+frame.insertAdjacentHTML('beforeend',`<dialog id="hotelDialog" aria-labelledby="hotelTitle"><form id="hotelSearch" action="https://www.booking.com/searchresults.html" method="get" target="_blank" rel="noopener"><div class="hotel-head"><h2 id="hotelTitle"></h2><button type="button" class="quiet" id="hotelClose" aria-label="Close hotel search">×</button></div><p>Choose your dates and guests.</p><div class="hotel-dates"><div class="hotel-date-field"><span id="hotelStartLabel">Check-in</span><button type="button" id="hotelStartButton" aria-labelledby="hotelStartLabel hotelStartButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckin" name="checkin" type="hidden"></div><div class="hotel-date-field"><span id="hotelEndLabel">Check-out</span><button type="button" id="hotelEndButton" aria-labelledby="hotelEndLabel hotelEndButton" aria-expanded="false" aria-controls="hotelCalendar"></button><input id="hotelCheckout" name="checkout" type="hidden"></div></div><section id="hotelCalendar" aria-label="Select stay dates" hidden><div class="hotel-calendar-head"><button type="button" id="hotelPrevMonth" aria-label="Previous month">‹</button><strong id="hotelCalendarMonth"></strong><button type="button" id="hotelNextMonth" aria-label="Next month">›</button></div><p id="hotelCalendarHint" aria-live="polite"></p><div class="hotel-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="hotelCalendarDays"></div></section><div class="hotel-guests"><label>Adults<input name="group_adults" type="number" min="1" max="30" value="2" required></label><label>Children<select id="hotelChildren" name="group_children">${[0,1,2,3,4].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Rooms<input name="no_rooms" type="number" min="1" max="30" value="1" required></label></div><div id="hotelAges" class="hotel-dates"></div><input type="hidden" name="selected_currency" value="USD"><input type="hidden" name="ss" disabled><input type="hidden" name="dest_type" disabled><input type="hidden" name="dest_id" disabled><input type="hidden" name="latitude"><input type="hidden" name="longitude"><input type="hidden" name="map" value="1"><input type="hidden" name="lang" value="en-gb"><button class="hotel-submit" type="submit"></button><p class="dialog-footnote"></p></form></dialog>`);
 const hotelDay=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const hotelZones={'new-zealand':'Pacific/Auckland','costa-rica':'America/Costa_Rica',madeira:'Atlantic/Madeira',iceland:'Atlantic/Reykjavik',namibia:'Africa/Windhoek','south-africa':'Africa/Johannesburg','faroe-islands':'Atlantic/Faroe',lofoten:'Europe/Oslo',patagonia:'America/Argentina/Buenos_Aires','basque-country':'Europe/Madrid'};
 function hotelToday(now=new Date()){
@@ -301,8 +301,8 @@ function hotelToday(now=new Date()){
  if(slug==='patagonia'){
   const key=hotelContext()?.key||'';
   const point=key.startsWith('point:')?parseInt(key.slice(6),10):0;
-  if(point===19||point===20||key==='town:puerto-montt')timeZone='America/Santiago';
-  else if(point>=21||key==='town:puerto-natales'||key==='town:punta-arenas')timeZone='America/Punta_Arenas';
+  if(point===19||point===20||['town:puerto-montt','town:chaiten','town:futaleufu','region:15146'].includes(key))timeZone='America/Santiago';
+  else if(point>=21||['town:puerto-natales','town:punta-arenas','town:puyuhuapi','town:coyhaique','town:puerto-rio-tranquilo','town:cochrane'].includes(key))timeZone='America/Punta_Arenas';
  }
  if(!timeZone)return hotelDay(now);
  try{
@@ -381,11 +381,12 @@ function availableHotelAreas(){
   const item=regionConfig?.places?.find(p=>String(p.id)===point.label);
   const title=item?.shortName||point.name;
   areas.push({key:'point:'+point.label,title,center:{lat:point.lat,lng:point.lon}});
-  if(item)base=towns.find(t=>t.id===window.YuraHotelStarts?.[item.id]&&t.name!==title);
+  base=towns.find(t=>t.id===window.YuraHotelStarts?.[point.id]&&t.name!==title);
  }
  const first=areas[0]?.center;
  if(focus&&!pendingGoogleFit&&focus.zoom>=7&&(!fittedSize||points.length<all.length)&&(!first||Math.abs(first.lat-focus.lat)+Math.abs(first.lng-focus.lng)>.01)){
-  areas.push({key:'area',title:ht('Центр выбранной области','Map centre'),center:focus});
+  const area={key:'area',title:ht('Центр выбранной области','Map centre'),center:focus};
+  if(first&&!fittedSize&&googleMap.getBounds()?.contains({lat:first.lat,lng:first.lng})===false)areas.unshift(area);else areas.push(area);
  }
  function addTown(town,suggested=false){
   const name=town.group?town.name+', '+town.group:town.name;
@@ -394,8 +395,11 @@ function availableHotelAreas(){
  }
  if(base)addTown(base,true);
  const title=regionConfig?.title||document.title;
- const destinations={'new-zealand':'New Zealand','costa-rica':'Costa Rica','madeira':'Madeira, Portugal','iceland':'Iceland','namibia':'Namibia','south-africa':'South Africa','lofoten':'Lofoten, Norway','basque-country':'Basque Country, Spain','patagonia':'Patagonia','faroe-islands':'Faroe Islands'};
- areas.push({key:'region',title:mobileLayout.matches?title:ht('Весь регион — ','Entire region — ')+title,search:destinations[regionConfig?.slug]||title});
+ const destinations=window.YuraHotelRegions?.length?window.YuraHotelRegions:[{search:title}];
+ destinations.forEach((dest,i)=>{
+  const name=dest[hotelEn?'en':'ru']||(mobileLayout.matches?title:ht('Весь регион — ','Entire region — ')+title);
+  areas.push({key:i?'region:'+dest.id:'region',title:name,search:dest.search,regionId:dest.id,regionType:dest.type});
+ });
  for(const town of towns)if(town.id!==base?.id)addTown(town);
  return areas;
 }
@@ -406,6 +410,9 @@ function prepareHotelSearch(){
  for(const field of ['latitude','longitude'])hotelFields[field].disabled=broad;
  const destination=hotelFields.ss;
  destination.disabled=!broad;destination.value=context.search||'';
+ for(const [key,value] of [['dest_type',context.regionType],['dest_id',context.regionId]]){
+  const field=hotelFields[key];field.value=value||'';field.disabled=!broad||!value;
+ }
  if(!broad){hotelFields.latitude.value=context.center.lat.toFixed(6);hotelFields.longitude.value=context.center.lng.toFixed(6);}
  hotelNote.textContent=ht('Карта с ценами в долларах США откроется в новой вкладке.','The map will open in a new tab with prices in USD.');
  hotelFields.no_rooms.setCustomValidity(Number(hotelFields.no_rooms.value)>Number(hotelFields.group_adults.value)?ht('В каждом номере должен быть хотя бы один взрослый.','Select at least one adult per room.'):'');
@@ -431,7 +438,7 @@ function loadHotelDates(){
   if(Array.isArray(stay.ages)&&stay.ages.length<=4&&stay.ages.every(age=>/^(?:[0-9]|1[0-7])$/.test(age))){
    hotelFields.group_children.value=String(stay.ages.length);renderChildAges(stay.ages);
   }
-  if(stay.origin===hotelPlaces[0].key&&hotelPlaces.some(x=>x.key===stay.destination))hotelArea.value=stay.destination;
+  if(stay.origin===hotelPlaces[0].key&&hotelPlaces.some(x=>x.key===stay.destination&&x.key!=='area'&&x.key!=='google'))hotelArea.value=stay.destination;
  }catch{}
 }
 let hotelOrigin='';

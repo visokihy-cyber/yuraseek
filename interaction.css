@@ -835,3 +835,6 @@ body:has(#trip-nearby[open]){overflow:hidden}
 body.country-page #ys-collection .collection-stops article>.collection-onward{grid-column:1/-1;clear:both;margin:5px 0 0;font-size:13px;line-height:1.55;color:#385667;text-wrap:pretty}
 
 body #trip-nearby .nearby-endpoint{display:grid;place-items:center;min-width:40px;height:40px;margin:0 12px;border-radius:50%;font:700 14px/1 Arial,sans-serif;background:#a85943;color:#fff}
+
+#map.scheme-zoomed>polygon{vector-effect:non-scaling-stroke}
+#map.scheme-zoomed>text{display:none}

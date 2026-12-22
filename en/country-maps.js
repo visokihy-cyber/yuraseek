@@ -26,12 +26,38 @@ function schemeSearch(){
   return x-margin<=a&&a<=x+w+margin&&y-margin<=b&&b<=y+h+margin;
  }};
 }
-function focusScheme(lat,lng,km=22){
+// Keep a selected pin separate from neighbouring pins after “On the map”.
+function zoomForPoint(key,start=11){
+ const points=normalized();
+ if(!points.some(p=>p.label===key))return start;
+ const limit=Math.max(start,17);
+ for(let zoom=start;zoom<limit;zoom++){
+  const group=clusterPoints(points,zoom).find(g=>g.points.some(p=>p.label===key));
+  if(!group||group.points.length===1)return zoom;
+ }
+ return limit;
+}
+function focusSchemePlace(point){
+ const proj=schema.ysProjection;
+ if(!proj)return false;
+ const [x,y]=proj.xy(point.lon,point.lat);
+ let distance=Infinity;
+ for(const other of normalized()){
+  if(other.label===point.key)continue;
+  const [a,b]=proj.xy(other.lon,other.lat);
+  distance=Math.min(distance,Math.hypot(a-x,b-y));
+ }
+ const width=distance*schema.clientWidth/46;
+ return focusScheme(point.lat,point.lon,22,width);
+}
+function focusScheme(lat,lng,km=22,pinWidth=Infinity){
  const p=schema.ysProjection;
  if(!p||!p.contains(lat,lng))return false;
  const [x,y]=p.xy(lng,lat),aspect=schema.clientHeight/Math.max(schema.clientWidth,1);
  if(!aspect)return false;
- const w=Math.max(schemeBase[2]/32,Math.min(p.scale*km/111,Number(schema.dataset.overviewWidth)*.75||schemeBase[2]/3));
+ const overviewWidth=Number(schema.dataset.overviewWidth)*.75||schemeBase[2]/3;
+ const normal=Math.max(schemeBase[2]/32,Math.min(p.scale*km/111,overviewWidth));
+ const w=Math.max(schemeBase[2]/256,Math.min(pinWidth,normal));
  const h=w*aspect;
  setSchemeBox([x-w/2,y-h/2,w,h]);
  return true;
@@ -117,12 +143,12 @@ function setSchemeBox(box,reset=false){
  box[0]=box[2]>=bw?(bw-box[2])/2:limit(box[0],bx-22,bx+bw-box[2]+22);
  box[1]=box[3]>=bh?(bh-box[3])/2:limit(box[1],by-22,by+bh-box[3]+22);
  schema.setAttribute('viewBox',box.join(' '));schema.classList.add('scheme-zoomed');schema.style.touchAction='none';sizeSchemeMarkers();
- get('map-zoom-out').disabled=false;get('map-zoom-in').disabled=box[2]<=schemeBase[2]/32+.01;
+ get('map-zoom-out').disabled=false;get('map-zoom-in').disabled=box[2]<=schemeBase[2]/256+.01;
 }
 function scaleScheme(box,factor,point){
  const zoom=Number(schema.dataset.overviewWidth)||schemeBase[2];
  if(factor>1&&box[2]*factor>=zoom-.01){setSchemeBox([...schemeBase],true);return}
- const w=Math.max(schemeBase[2]/32,box[2]*factor),ratio=w/box[2];
+ const w=Math.max(schemeBase[2]/256,box[2]*factor),ratio=w/box[2];
  setSchemeBox([point.x-(point.x-box[0])*ratio,point.y-(point.y-box[1])*ratio,w,box[3]*ratio]);
 }
 schema.setAttribute('tabindex','0');
@@ -149,7 +175,7 @@ function zoomMap(delta){
  }if(select.value==='scheme'){const box=schema.getAttribute('viewBox').split(/\s+/).map(Number);scaleScheme(box,delta>0 ? .75 : 4/3,{x:box[0]+box[2]/2,y:box[1]+box[3]/2});}}
 get('map-zoom-in').onclick=()=>zoomMap(1);get('map-zoom-out').onclick=()=>zoomMap(-1);
 function resetMap(){
- activeMapId=null;activeMapLabel=null;activeRoutePoint=null;routePicking=null;endMapPick();
+ restoredGooglePoint=null;activeMapId=null;activeMapLabel=null;activeRoutePoint=null;routePicking=null;endMapPick();
  pickedGoogleMarker?.setMap(null);pickedGoogleMarker=null;syncMapDetail(visible());
  get('google-place-panel').hidden=true;++googlePlaceRevision;
  get('map-route').classList.remove('route-suggested');message('');
@@ -264,13 +290,14 @@ function nearbyPhoto(button,original){
  image.decoding='async';image.alt='';image.loading='lazy';button.append(image);
 }
 let nearbyList;
-nearby.addEventListener('ys:capture',event=>{event.detail.list=nearbyList});
+nearby.addEventListener('ys:capture',event=>{event.detail.list=nearbyList;if(nearbyList?.places)event.detail.map=searchMapState()});
 nearby.addEventListener('ys:restore',({detail})=>{
  const list=detail.list;
  if(!list)return;
  if(list.stops){
   get('ys-collection')?.dispatchEvent(new CustomEvent('ys:restore-stops',{detail:list.stops}));
  }else if(list.places){
+  if(detail.map)restoreSearchMap(detail);
   const points=normalized(all).filter(p=>list.places.includes(p.label));
   if(points.length)nearbyPlaces({points});
  }
@@ -416,7 +443,7 @@ get('hotelCalendar').addEventListener('ys:dismiss',dismissHotelCalendar);
 get('hotelDialog').addEventListener('close',()=>{if(!get('hotelDialog').open)closeHotelCalendar()});
 get('hotelDialog').addEventListener('ys:capture',({detail})=>{
  const area=hotelContext();if(!area)return;
- detail.key=area.key;
+ detail.key=area.key;detail.map=searchMapState();
  if(['area','google'].includes(area.key))detail.center={lat:area.center.lat,lng:area.center.lng};
  for(const k of ['checkin','checkout','group_adults','no_rooms'])detail[k]=hotelFields[k].value;
  detail.ages=hotelAges();
@@ -448,15 +475,15 @@ const hotelNote=hotelForm.querySelector('.dialog-footnote'),hotelSubmit=hotelFor
 hotelSubmit.textContent=ht('Открыть карту Booking.com ↗','Open map on Booking.com ↗');
 hotelFields.lang.value=ht('ru','en-gb');
 get('hotelTitle').textContent=ht('Поиск жилья','Find a stay');
-let hotelPlaces=[];
+let hotelPlaces=[],restoredGooglePoint=null;
 function availableHotelAreas(){
  const areas=[],points=normalized();
  const point=points.find(p=>p.label===activeMapLabel)||(!activeMapLabel&&points.length===1?points[0]:null);
  const mapCenter=select.dataset.active==='google'&&googleMap?.getCenter();
- const scheme=schemeSearch(),focus=scheme?.center||(mapCenter&&{lat:mapCenter.lat(),lng:mapCenter.lng(),zoom:googleMap.getZoom()});
+ const scheme=schemeSearch(),focus=scheme?.center||(mapCenter?{lat:mapCenter.lat(),lng:mapCenter.lng(),zoom:googleMap.getZoom()}:select.value==='google'?view:null);
  const towns=window.YuraHotelTowns||[];
  let base=null;
- const googlePick=!get('google-place-panel').hidden&&routePoints.find(p=>p.key===activeRoutePoint&&p.key.startsWith('google:'));
+ const googlePick=(!get('google-place-panel').hidden||activeRoutePoint===restoredGooglePoint)&&routePoints.find(p=>p.key===activeRoutePoint&&p.key.startsWith('google:'));
  const coords=googlePick?.query?.split(',').map(Number);
  if(coords?.length===2&&coords.every(Number.isFinite)){
   areas.push({key:'google',title:ht('Точка на Google Картах','Selected Google Maps location'),center:{lat:coords[0],lng:coords[1]}});
@@ -469,7 +496,7 @@ function availableHotelAreas(){
  const first=areas[0]?.center;
  if(focus&&(scheme||(!pendingGoogleFit&&focus.zoom>=7&&(!fittedSize||points.length<all.length)))&&(!first||Math.abs(first.lat-focus.lat)+Math.abs(first.lng-focus.lng)>.01)){
   const area={key:'area',title:ht('Центр выбранной области','Map centre'),center:focus};
-  if(first&&(scheme?!scheme.contains(first):!fittedSize&&googleMap.getBounds()?.contains({lat:first.lat,lng:first.lng})===false))areas.unshift(area);else areas.push(area);
+  if(first&&(scheme?!scheme.contains(first):!fittedSize&&googleMap?.getBounds()?.contains({lat:first.lat,lng:first.lng})===false))areas.unshift(area);else areas.push(area);
  }
  function addTown(town,suggested=false){
   const name=town.group?town.name+', '+town.group:town.name;
@@ -540,6 +567,51 @@ function refreshHotelAreas(){
  prepareHotelSearch();
 }
 document.addEventListener('ys:hotel-areas',()=>{if(get('hotelDialog').open)refreshHotelAreas()});
+function searchMapState(){
+ if(document.body.dataset.pane!=='map')return;
+ const state={layer:select.value,label:activeMapLabel,preview:get('map-preview')?.hidden===false};
+ if(select.value==='scheme'){
+  if(!initialScheme)state.box=schema.getAttribute('viewBox').split(/\s+/).map(Number);
+ }else if(!pendingGoogleFit&&!fittedSize){
+  const center=googleMap?.getCenter();
+  if(center)state.camera={lat:center.lat(),lng:center.lng(),zoom:googleMap.getZoom()};
+  else if(view)state.camera={lat:view.lat,lng:view.lng,zoom:view.zoom};
+ }
+ return state;
+}
+const validMapCentre=p=>Number.isFinite(p?.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p?.lng)&&Math.abs(p.lng)<=180;
+function restoreSearchMap(stay){
+ if(document.body.dataset.pane!=='map')return;
+ const state=stay.map||{};
+ const label=state.label||(stay.key?.startsWith('point:')&&stay.key.slice(6));
+ const point=routePoints.find(p=>p.id!=null&&p.key===label);
+ if(point){
+  activeMapLabel=activeRoutePoint=point.key;
+  setRouteEndpoint('destination',point.key);
+  get('map-route').classList.add('route-suggested');
+  sync(false);
+  if(mobileLayout.matches&&state.preview)document.dispatchEvent(new CustomEvent('yura:map-point',{detail:{id:point.id,key:point.key,directions:directionsURL(null,point,'driving')}}));
+ }
+ const camera=state.camera||stay.center||(point&&{lat:point.lat,lng:point.lon});
+ if(stay.key==='google'&&validMapCentre(stay.center)&&get('google-place-panel').hidden){
+  activeRoutePoint=restoredGooglePoint=registerMapPoint(stay.center.lat,stay.center.lng);
+  setRouteEndpoint('destination',activeRoutePoint);
+  get('map-route').classList.add('route-suggested');
+  if(googleMap)showMapPoint(restoredGooglePoint);
+ }
+ if(state.layer==='scheme'&&select.value!=='scheme'){
+  select.value='scheme';switchLayer();
+ }
+ if(select.value==='scheme'&&Array.isArray(state.box)&&state.box.length===4&&state.box.every(Number.isFinite)&&state.box[2]>0&&state.box[3]>0){
+  setSchemeBox(state.box.slice());return;
+ }
+ if(!validMapCentre(camera))return;
+ const {lat,lng}=camera,zoom=Number.isFinite(camera.zoom)?Math.max(1,Math.min(22,camera.zoom)):11;
+ pendingGoogleFit=null;releaseOverview();
+ view={lat,lng,zoom};
+ if(select.value==='scheme'){if(point)focusSchemePlace(point);else focusScheme(lat,lng);}
+ else if(googleMap)googleMap.moveCamera({center:{lat,lng},zoom});
+}
 function restoreHotelArea(stay){
  if(!stay.key)return;
  let choice=hotelPlaces.find(a=>a.key===stay.key);
@@ -549,7 +621,7 @@ function restoreHotelArea(stay){
   choice={key:stay.key,title:original?.shortName||point.name,center:{lat:point.lat,lng:point.lon}};
  }
  const p=stay.center;
- if(['area','google'].includes(stay.key)&&Number.isFinite(p?.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p?.lng)&&Math.abs(p.lng)<=180){
+ if(['area','google'].includes(stay.key)&&validMapCentre(p)){
   if(choice)choice.center=p;
   else choice={key:stay.key,title:stay.key==='area'?ht('Центр выбранной области','Map centre'):ht('Точка на Google Картах','Selected Google Maps location'),center:p};
  }
@@ -569,6 +641,7 @@ function restoreHotelArea(stay){
  }
 }
 function openHotelSearch(restoring=null){
+ if(restoring)restoreSearchMap(restoring);
  refreshHotelAreas();
  if(restoring?.key)restoreHotelArea(restoring);
  else if(!hotelFields.checkin.value)loadHotelDates();
@@ -619,6 +692,10 @@ function googleFallback(){
  window.YuraMapUnavailable=true;document.dispatchEvent(new CustomEvent('ys:map-unavailable'));
  if(select.value!=='google')return;
  select.value='scheme';switchLayer(true);
+ if(view&&!fittedSize&&initialScheme){
+  const point=activeMapLabel&&routePoints.find(p=>p.key===activeMapLabel);
+  if(point)focusSchemePlace(point);else focusScheme(view.lat,view.lng);
+ }
  message(ht('Google Карты недоступны. Выберите место на схеме.','Google Maps is unavailable. Choose a place on the overview.'));
 }
 async function initGoogle(){if(googleMap)return;if(window.YuraAuthFailed)throw Error('auth');const cfg={"enabled": true, "apiKey": "AIzaSyAG5KwxKLbS-38EQCg11jM-vSl8PVGfqtc", "quotaVerified": false, "trialApproved": true, "trialExpiresAt": "2027-01-20T00:00:00Z"};if(!cfg.enabled||Date.now()>=Date.parse(cfg.trialExpiresAt))throw Error('expired');window.gm_authFailure=()=>{window.YuraAuthFailed=true;googleMap=null;googleFallback();};if(!sdk){sdk=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),9000);window.yuraGoogleReady=()=>{clearTimeout(timer);resolve()};const params=new URLSearchParams({key:cfg.apiKey,callback:'yuraGoogleReady',loading:'async',v:'weekly',language:'en'});load('https://maps.googleapis.com/maps/api/js?'+params).catch(error=>{clearTimeout(timer);reject(error)});});}try{await sdk;}catch(error){sdk=null;throw error;}if(googleMap)return;
@@ -658,6 +735,7 @@ async function switchLayer(keepMessage=false){
  try{
   await initGoogle();if(ticket!==revision)return;
   sync(false);drawLocation();
+  if(restoredGooglePoint&&activeRoutePoint===restoredGooglePoint)showMapPoint(restoredGooglePoint);
   if(pendingGoogleFit)applyPendingGoogleFit();
   else if(view&&!fittedSize)googleMap.moveCamera({center:{lat:view.lat,lng:view.lng},zoom:view.zoom});
   else fit();
@@ -677,15 +755,12 @@ get('placeDialog').addEventListener('ys:capture',event=>{
  event.detail.id=card.dataset.placeId;
  event.detail.key=card.dataset.pointKey;
  event.detail.onMap=activeMapLabel===event.detail.key;
+ if(event.detail.onMap)event.detail.map=searchMapState();
 });
 get('placeDialog').addEventListener('ys:restore',({detail})=>{
  const point=routePoints.find(p=>String(p.id)===detail.id&&p.key===detail.key)||homePoint(detail.id);
  if(!point)return;
- if(detail.onMap){
-  activeMapLabel=point.key;
-  setRouteEndpoint('destination',point.key);
-  get('map-route').classList.add('route-suggested');sync(false);
- }
+ if(detail.onMap)restoreSearchMap({key:'point:'+point.key,map:detail.map});
  openPhoto(point.id,point.key);
 });
 photoViewer.addEventListener('ys:capture',event=>{event.detail.id=lastPhotoButton?.dataset.openPlace});
@@ -838,7 +913,17 @@ function resumeRoute(target){
  function finishRoutePick(key){const target=routePicking;routePicking=null;endMapPick();if(target&&get('route-'+target))setRouteEndpoint(target,key);message('');resumeRoute(target);}
 pickCancel.onclick=()=>{const target=routePicking;routePicking=null;endMapPick();resumeRoute(target);};
 function registerMapPoint(lat,lon,placeId){const query=lat.toFixed(6)+','+lon.toFixed(6),key='google:'+(placeId||query);let p=routePoints.find(p=>p.key===key);if(!p){p={key,name:'Map point · '+lat.toFixed(4)+', '+lon.toFixed(4),query,placeId};routePoints.push(p);document.querySelectorAll('#routeDialog .route-field select').forEach(el=>el.add(new Option(p.name,key)));}return key;}
-function addGoogleRoutePoint(e){const lat=e.latLng.lat(),lon=e.latLng.lng(),key=registerMapPoint(lat,lon,e.placeId),p=routePoints.find(p=>p.key===key);pickedGoogleMarker?.setMap(null);pickedGoogleMarker=new google.maps.Marker({map:googleMap,position:{lat,lng:lon},title:p.name,zIndex:100000});return key;}
+function showMapPoint(key){
+ const p=routePoints.find(point=>point.key===key);
+ if(!p||!googleMap)return;
+ const [lat,lng]=p.query.split(',').map(Number);
+ pickedGoogleMarker?.setMap(null);
+ pickedGoogleMarker=new google.maps.Marker({map:googleMap,position:{lat,lng},title:p.name,zIndex:100000});
+}
+function addGoogleRoutePoint(e){
+ const key=registerMapPoint(e.latLng.lat(),e.latLng.lng(),e.placeId);
+ restoredGooglePoint=null;showMapPoint(key);return key;
+}
 
 let routePicking=null,activeRoutePoint=null;
 const routePoints=all.flatMap(p=>[{key:String(p.id),id:p.id,name:p.name,lat:p.lat,lon:p.lon},...(p.extra||[]).map((e,i)=>({key:p.id+String.fromCharCode(97+i),id:p.id,name:e.name,lat:e.lat,lon:e.lon}))]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
@@ -1163,10 +1248,14 @@ routePicking=null;endMapPick();
 if(select.value!=='scheme'&&!await ensureGoogle()&&select.value!=='scheme')return;
 mobilePane('map');
 await new Promise(resolve=>requestAnimationFrame(resolve));
-pendingGoogleFit=null;releaseOverview();const center={lat:point.lat,lng:point.lon};
- if(googleMap&&select.value==='google')googleMap.moveCamera({center,zoom:11});
- else if(select.value==='scheme'&&!focusScheme(point.lat,point.lon))setSchemeBox([...schemeBase],true);
-view={...center,zoom:11};activeMapLabel=point.key;activeRoutePoint=point.key;
+pendingGoogleFit=null;releaseOverview();
+ activeMapLabel=activeRoutePoint=point.key;
+ const center={lat:point.lat,lng:point.lon};
+ const keepZoom=fromDialog&&get('map-preview')?.hidden===false&&get('map-preview').dataset.pointKey===point.key;
+ const zoom=zoomForPoint(point.key,keepZoom?Math.max(11,googleMap?.getZoom()||0):11);
+ view={...center,zoom};
+ if(googleMap&&select.value==='google')googleMap.moveCamera({center,zoom});
+ else if(select.value==='scheme'&&!focusSchemePlace(point))setSchemeBox([...schemeBase],true);
 setRouteEndpoint('destination',point.key);get('map-route').classList.add('route-suggested');
 sync(false);if(!mobileLayout.matches){originalOpen(nz?String(p.id):Number(p.id));const card=get('mapDetailBody').querySelector('.card');if(card){card.dataset.pointKey=point.key;decorateRoutes();}}
 get('mapDetailBody').querySelectorAll('details').forEach(d=>d.open=false);
@@ -1188,7 +1277,10 @@ document.addEventListener('ys:browse-places',event=>{
 document.addEventListener('yura:route-to',e=>{setRouteEndpoint('destination',String(e.detail.key||e.detail.id));if(get('placeDialog').open)get('placeDialog').close();get('routeDialog').showModal();});
 document.addEventListener('yura:route-from',e=>{setRouteEndpoint('origin',String(e.detail.key||e.detail.id));if(get('placeDialog').open)get('placeDialog').close();get('routeDialog').showModal();});
 sync(false);
-select.value=select.dataset.active=frame.dataset.layer='google';
+const resumedLayer=history.state?.ysSheetData;
+const useOverview=location.hash==='#geography'&&(resumedLayer?.hotelDialog?.map||resumedLayer?.placeDialog?.map||resumedLayer?.['trip-nearby']?.map)?.layer==='scheme';
+select.value=select.dataset.active=frame.dataset.layer=useOverview?'scheme':'google';
+if(useOverview&&mobileLayout.matches)switchLayer();
 document.addEventListener('ys:map-needed',()=>{if(!googleMap&&!window.YuraAuthFailed){if(select.value==='google'&&!sdk)switchLayer();else if(!sdk)initGoogle().catch(googleFallback);}});
 if(location.hash==='#geography')reflectMapPane('map');
 if(location.hash==='#geography'&&mobileLayout.matches)mobilePane('map',get('choose'),false);else if(!mobileLayout.matches||document.body.dataset.pane==='map')switchLayer();

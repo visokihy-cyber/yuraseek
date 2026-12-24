@@ -1,1 +1,1 @@
-import './trip-collection.js?v=20261222-15';
+import './trip-collection.js?v=20261222-18';

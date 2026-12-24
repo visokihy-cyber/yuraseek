@@ -32,20 +32,27 @@
     detail.filters={tag:get('tag').selectedIndex,priority:get('priority').value,format:get('format').value,only:get('only').checked};
     document.dispatchEvent(new CustomEvent('ys:language-save',{detail}));
    }
-   sessionStorage.setItem(key,JSON.stringify(detail));
+   try{sessionStorage.setItem(key,JSON.stringify(detail))}
+   catch(error){
+    if(!detail.trip?.path)throw error;
+    delete detail.trip.path;
+    sessionStorage.setItem(key,JSON.stringify(detail));
+   }
   }catch{}
   a.href=url.href;
  })}
  document.querySelectorAll('.language-switch a').forEach(bindSwitch);
  document.addEventListener('DOMContentLoaded',()=>{
-  const bar=document.querySelector('#placeDialog .dialog-bar');
+  for(const bar of document.querySelectorAll('#placeDialog .dialog-bar,#ys-collection .collection-head')){
   const alt=document.querySelector('.language-switch a:not([aria-current])');
   if(!bar||!alt)return;
   const link=alt.cloneNode(true);
   link.className='quiet';
   link.setAttribute('aria-label',link.lang==='en'?'English':'Русский');
   link.style.cssText='margin:0 8px 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border-radius:50%;background:#eef4f5;border:0;color:#294b5a;font-weight:600;flex-shrink:0;text-decoration:none';
-  bindSwitch(link);bar.insertBefore(link,document.getElementById('closePlaceDialog'));
+  if(bar.classList.contains("collection-head")&&!matchMedia("(max-width:700px)").matches)link.style.margin="0";
+  bindSwitch(link);bar.insertBefore(link,bar.querySelector('#closePlaceDialog,[data-action=close]'));
+  }
  },{once:true});
  let saved;
  try{

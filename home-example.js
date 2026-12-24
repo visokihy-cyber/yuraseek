@@ -9,7 +9,7 @@ const base={id:'funchal',name:en?'Funchal':'Фуншал',lat:32.6505,lon:-16.90
 let shortNames=[];
 const captions=en?['An ocean viewpoint','Natural pools','A forest walk']:['Смотровая над океаном','Природные бассейны','Тропа к смотровой'];
 function download(body,extension,type){const url=URL.createObjectURL(new Blob([body],{type:type+';charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='YuraSeek-example.'+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
-function exampleListParts(){return [t('Путешествие на Мадейру','A trip to Madeira'),t('Старт и финиш: ','Start and finish: ')+base.name,...data.points.map((p,i)=>{const l=placeLinks(p,data.access);return (i+1)+'. '+shortNames[i]+'\n'+t('Место: ','Place: ')+l.place+'\n'+t('Парковка / подъезд: ','Parking / access: ')+l.parking;})];}
+function exampleListParts(){return [t('Путешествие на Мадейру','A trip to Madeira'),t('Старт и финиш: ','Start and finish: ')+base.name,...data.points.map((p,i)=>{const l=placeLinks(p,data.access);return (i+1)+'. '+shortNames[i]+' — '+captions[i][0].toLowerCase()+captions[i].slice(1)+'\n'+t('Место: ','Place: ')+l.place+'\n'+t('Парковка / подъезд: ','Parking / access: ')+l.parking;})];}
 function chatPart(text,index){
  const [title,...lines]=text.split('\n');
  if(index===1)return '<p class="home-chat-part">'+xml(title)+'</p>';

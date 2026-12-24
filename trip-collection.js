@@ -273,7 +273,7 @@ function init(){
    markers.push(marker);
   }
  }
-  function drawMap(){if(!dialog.open||dialog.classList.contains('phone-no-places')||!ordered.length)return;if(window.YuraMapUnavailable||(!busy&&!window.google?.maps?.Map)){drawOutline();return;}if(!window.google?.maps?.Map){q('#collection-map').innerHTML='<p class="collection-empty">'+(busy?t('Карта загружается…','Loading map…'):t('Карта недоступна. Список и ссылки на маршруты сохранены.','The map is unavailable. You can still use the list and directions.'))+'</p>';return;}if(!map){q('#collection-map').replaceChildren();map=new google.maps.Map(q('#collection-map'),{center:region.center,zoom:10,mapTypeControl:false,streetViewControl:false,fullscreenControl:true,gestureHandling:'cooperative',isFractionalZoomEnabled:false});
+  function drawMap(){if(!dialog.open||dialog.classList.contains('phone-no-places')||!ordered.length)return;if(window.YuraMapUnavailable||(!busy&&!road&&!window.google?.maps?.Map)){drawOutline();return;}if(!window.google?.maps?.Map){q('#collection-map').innerHTML='<p class="collection-empty">'+(busy||road?t('Карта загружается…','Loading map…'):t('Карта недоступна. Список и ссылки на маршруты сохранены.','The map is unavailable. You can still use the list and directions.'))+'</p>';return;}if(!map){q('#collection-map').replaceChildren();map=new google.maps.Map(q('#collection-map'),{center:region.center,zoom:10,mapTypeControl:false,streetViewControl:false,fullscreenControl:true,gestureHandling:'cooperative',isFractionalZoomEnabled:false});
  const current=map;
  map.addListener?.('zoom_changed',()=>{if(current===map)drawRoutePins()});
  }
@@ -282,7 +282,7 @@ function init(){
  const bounds=new google.maps.LatLngBounds();
  for(const p of routePins())bounds.extend({lat:p.lat,lng:p.lon});
  drawRoutePins();
- if(road){const style={strokeColor:'#527281',strokeWeight:4,strokeOpacity:.8};lines=road.createPolylines?road.createPolylines({polylineOptions:style}):[new google.maps.Polyline({...style,path:road.path})];lines.forEach(l=>{l.setMap(map);l.getPath().forEach(p=>bounds.extend(p));});}else if(ordered.length){lines=[new google.maps.Polyline({map,path:(direct?ordered:[town('start'),...ordered,town('end')]).map(p=>({lat:p.lat,lng:p.lon})),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:.65,strokeColor:'#527281',scale:2},offset:'0',repeat:'12px'}]})];}if(tripCamera&&Number.isFinite(tripCamera.zoom)&&Number.isFinite(tripCamera.lat)&&Number.isFinite(tripCamera.lng)){
+ if(road){routeNote=roadCaption(Array.isArray(state.manual));const style={strokeColor:'#527281',strokeWeight:4,strokeOpacity:.8};lines=road.createPolylines?road.createPolylines({polylineOptions:style}):[new google.maps.Polyline({...style,path:road.path})];lines.forEach(l=>{l.setMap(map);l.getPath().forEach(p=>bounds.extend(p));});}else if(ordered.length){lines=[new google.maps.Polyline({map,path:(direct?ordered:[town('start'),...ordered,town('end')]).map(p=>({lat:p.lat,lng:p.lon})),strokeOpacity:0,icons:[{icon:{path:'M 0,-1 0,1',strokeOpacity:.65,strokeColor:'#527281',scale:2},offset:'0',repeat:'12px'}]})];}if(tripCamera&&Number.isFinite(tripCamera.zoom)&&Number.isFinite(tripCamera.lat)&&Number.isFinite(tripCamera.lng)){
   const {lat,lng,zoom}=tripCamera;
   map.moveCamera({center:{lat,lng},zoom});
   if(!busy)tripCamera=null;

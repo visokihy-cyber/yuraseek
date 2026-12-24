@@ -39,6 +39,7 @@
     sessionStorage.setItem(key,JSON.stringify(detail));
    }
   }catch{}
+  if(a.closest('#ys-collection'))url.searchParams.set('trip-lang','19');
   a.href=url.href;
  })}
  document.querySelectorAll('.language-switch a').forEach(bindSwitch);
@@ -54,6 +55,11 @@
   bindSwitch(link);bar.insertBefore(link,bar.querySelector('#closePlaceDialog,[data-action=close]'));
   }
  },{once:true});
+ const incomingURL=new URL(location.href);
+ if(incomingURL.searchParams.get('trip-lang')==='19'){
+  incomingURL.searchParams.delete('trip-lang');
+  history.replaceState(history.state,'',incomingURL.href);
+ }
  let saved;
  try{
   saved=JSON.parse(sessionStorage.getItem(key));

@@ -1,0 +1,41 @@
+.trip-start{max-width:1760px;margin:auto;padding:clamp(20px,2vw,38px) clamp(24px,3vw,54px);display:grid;grid-template-columns:38fr 62fr;gap:3.3vw;align-items:center;color:#203e4d}
+.trip-start #hero-title{font:400 clamp(40px,4.2vw,76px)/1.04 Georgia,serif;letter-spacing:-.04em;text-wrap:balance;margin:0;color:#1c3949}
+.trip-start p{font:400 clamp(15px,1.08vw,18px)/1.5 Arial,sans-serif;color:#445f6b;margin:5px 0 0;text-wrap:pretty}
+.trip-start .trip-lead{font-size:clamp(17px,1.3vw,22px);margin:18px 0 0;color:#294c5b}
+.trip-options{margin:clamp(18px,2vw,34px) 0;display:grid;gap:20px}
+.trip-options>div{padding-left:37px;position:relative}
+.trip-options strong{font:600 clamp(17px,1.26vw,21px)/1.3 Arial,sans-serif}
+.trip-start svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.trip-options svg{position:absolute;left:0;top:0;color:#b24f33;width:25px;height:25px}
+.trip-actions,.trip-caption,.trip-buttons{display:flex;align-items:center;gap:8px}
+.trip-actions{gap:12px 22px;flex-wrap:wrap}
+.trip-actions a{font:600 clamp(14px,1vw,17px)/1.3 Arial,sans-serif;color:#264c60;display:inline-flex;align-items:center;min-height:44px;gap:8px;text-decoration:none}
+.trip-actions a:first-child{background:#ac472b;color:white;padding:14px 18px;border-radius:9px}
+.trip-actions a:first-child:hover{background:#90391f}
+.trip-actions a+a:hover{text-decoration:underline;text-underline-offset:5px}
+.trip-actions svg{width:18px}
+.trip-photos{min-width:0;margin:0;align-self:stretch;display:flex;flex-direction:column}
+.trip-reels{--g:clamp(6px,.75vw,14px);contain:size;grid-template-rows:minmax(0,1fr);position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g);overflow:hidden;flex:1;min-height:clamp(460px,min(44vw,70svh),800px);clip-path:inset(0 round 12px)}
+.trip-reels>div{height:calc(100% + var(--g));min-height:0;will-change:transform}
+.trip-reels picture{display:block;height:100%;padding-bottom:var(--g);box-sizing:border-box}
+.trip-reels img{display:block;width:100%;height:100%;object-fit:cover;border-radius:9px;background:#edf2f2}
+.trip-caption{justify-content:space-between;margin-top:10px}
+.trip-caption span{display:flex;align-items:center;gap:9px;font:italic 17px/1.2 Georgia,serif;color:#45616d}
+.trip-caption a{display:flex;color:#ae4a2d}
+.trip-buttons[hidden]{display:none}
+.trip-buttons button{width:42px;height:42px;border-radius:50%;border:1px solid #cddadc;background:white;color:#234957;display:grid;place-items:center;cursor:pointer;padding:0}
+.trip-buttons button:hover,.trip-buttons #gallery-pause{background:#284e5d;color:white;border-color:#284e5d}
+.trip-buttons #gallery-pause svg{width:17px;stroke-width:3}
+@media(max-width:1100px){.trip-start{grid-template-columns:43fr 57fr;gap:24px}.trip-actions{column-gap:13px}.trip-actions a:first-child{padding:12px}.trip-options{gap:15px}}
+@media(max-width:900px){
+.trip-start{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:20px 5%}
+.trip-copy{display:contents}.trip-photos{order:1}.trip-options{order:2;margin:0}.trip-actions{order:3}
+.trip-reels{flex:none;min-height:0;height:clamp(190px,57vw,410px);--g:5px}
+.trip-start #hero-title{font-size:clamp(32px,8.7vw,46px)}
+.trip-start .trip-lead{margin:0;font-size:16px}
+.trip-caption{margin-top:7px}.trip-caption span{font-size:15px;gap:5px}.trip-caption a svg{width:18px}
+.trip-buttons{gap:5px}.trip-buttons button{width:40px;height:40px}
+.trip-options>div{padding-left:31px}.trip-options svg{width:22px}
+.trip-actions a{font-size:14px;gap:5px}
+}
+@media(max-width:380px){.trip-buttons button{width:36px;height:36px}.trip-actions a{font-size:13px}.trip-actions{column-gap:9px}}

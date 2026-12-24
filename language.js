@@ -1,4 +1,55 @@
-document.querySelectorAll('.language-switch a').forEach(a=>{a.addEventListener('click',()=>{try{const u=new URL(a.href);u.hash=location.hash;a.href=u.href;localStorage.setItem('yuraseek-language',a.lang);}catch{}});});
+(()=>{
+ const key='ys-language-position';
+ const phoneMap=()=>matchMedia('(max-width:700px)').matches&&document.body.dataset.pane==='map';
+ const selectors='.trip-start,.home-demo-preview,.home-result-list,.home-result-shot,#destinations,.country[href],#about,#geography,#cards article[id],#insights,#season,#features';
+ function capture(){
+  const y=scrollY;
+  if(y<8||phoneMap())return {y:0};
+  const line=innerHeight*.38;
+  const nodes=[...document.querySelectorAll(selectors)];
+  let best=Infinity,anchor={y};
+  for(const node of nodes){
+   const rect=node.getBoundingClientRect();
+   if(!rect.height||rect.bottom<=0||rect.top>=innerHeight)continue;
+   const distance=Math.max(rect.top-line,line-rect.bottom,0);
+   if(distance>=best)continue;
+   best=distance;
+   anchor={y,id:node.id,index:nodes.indexOf(node),top:rect.top};
+  }
+  return anchor;
+ }
+ document.querySelectorAll('.language-switch a').forEach(a=>a.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;
+  const url=new URL(a.href);
+  if(url.origin!==location.origin)return;
+  try{localStorage.setItem('yuraseek-language',a.lang)}catch{}
+  if(a.lang===document.documentElement.lang||a.getAttribute('aria-current')==='page'){event.preventDefault();return}
+  url.hash=phoneMap()?'geography':'';
+  try{
+   sessionStorage.setItem(key,JSON.stringify({...capture(),path:url.pathname,time:Date.now()}));
+  }catch{}
+  a.href=url.href;
+ }));
+ let saved;
+ try{
+  saved=JSON.parse(sessionStorage.getItem(key));
+  sessionStorage.removeItem(key);
+ }catch{}
+ if(!saved||saved.path!==location.pathname||Date.now()-saved.time>30000||location.hash||!saved.y)return;
+ const stop=new AbortController();
+ const signal=stop.signal;
+ for(const type of ['wheel','touchstart','pointerdown','keydown','pagehide'])window.addEventListener(type,()=>stop.abort(),{signal,passive:true});
+ function restore(){
+  if(signal.aborted)return;
+  const node=saved.id?document.getElementById(saved.id):document.querySelectorAll(selectors)[saved.index];
+  const rect=node?.getBoundingClientRect();
+  const top=rect?.height?scrollY+rect.top-saved.top:saved.y;
+  if(Math.abs(scrollY-top)>1)scrollTo({top,behavior:'instant'});
+ }
+ restore();
+ document.addEventListener('DOMContentLoaded',restore,{once:true,signal});
+ window.addEventListener('load',()=>requestAnimationFrame(()=>{restore();stop.abort()}),{once:true,signal});
+})();
 (()=>{
  const heading=document.querySelector('.country-brand h1');
  if(!heading)return;

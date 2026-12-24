@@ -18,7 +18,7 @@
   }
   return anchor;
  }
- document.querySelectorAll('.language-switch a').forEach(a=>a.addEventListener('click',event=>{
+ function bindSwitch(a){a.addEventListener('click',event=>{
   if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button)return;
   const url=new URL(a.href);
   if(url.origin!==location.origin)return;
@@ -26,16 +26,42 @@
   if(a.lang===document.documentElement.lang||a.getAttribute('aria-current')==='page'){event.preventDefault();return}
   url.hash=phoneMap()?'geography':'';
   try{
-   sessionStorage.setItem(key,JSON.stringify({...capture(),path:url.pathname,time:Date.now()}));
+   const detail={...capture(),path:url.pathname,time:Date.now()};
+   if(window.YS_REGION){
+    const get=id=>document.getElementById(id);
+    detail.filters={tag:get('tag').selectedIndex,priority:get('priority').value,format:get('format').value,only:get('only').checked};
+    document.dispatchEvent(new CustomEvent('ys:language-save',{detail}));
+   }
+   sessionStorage.setItem(key,JSON.stringify(detail));
   }catch{}
   a.href=url.href;
- }));
+ })}
+ document.querySelectorAll('.language-switch a').forEach(bindSwitch);
+ document.addEventListener('DOMContentLoaded',()=>{
+  const bar=document.querySelector('#placeDialog .dialog-bar');
+  const alt=document.querySelector('.language-switch a:not([aria-current])');
+  if(!bar||!alt)return;
+  const link=alt.cloneNode(true);
+  link.className='quiet';
+  link.setAttribute('aria-label',link.lang==='en'?'English':'Русский');
+  link.style.cssText='margin:0 8px 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border-radius:50%;background:#eef4f5;border:0;color:#294b5a;font-weight:600;flex-shrink:0;text-decoration:none';
+  bindSwitch(link);bar.insertBefore(link,document.getElementById('closePlaceDialog'));
+ },{once:true});
  let saved;
  try{
   saved=JSON.parse(sessionStorage.getItem(key));
   sessionStorage.removeItem(key);
  }catch{}
- if(!saved||saved.path!==location.pathname||Date.now()-saved.time>30000||location.hash||!saved.y)return;
+ if(!saved||saved.path!==location.pathname||Date.now()-saved.time>30000)return;
+ if(saved.filters&&window.YS_REGION)document.addEventListener('DOMContentLoaded',()=>{
+  const get=id=>document.getElementById(id),f=saved.filters;
+  if(f.tag>=0&&f.tag<get('tag').options.length)get('tag').selectedIndex=f.tag;
+  for(const id of ['priority','format'])if([...get(id).options].some(o=>o.value===f[id]))get(id).value=f[id];
+  get('only').checked=!!f.only;
+  get('priority').dispatchEvent(new Event('change',{bubbles:true}));
+  document.dispatchEvent(new CustomEvent('ys:language-restore',{detail:saved}));
+ },{once:true});
+ if(location.hash||!saved.y)return;
  const stop=new AbortController();
  const signal=stop.signal;
  for(const type of ['wheel','touchstart','pointerdown','keydown','pagehide'])window.addEventListener(type,()=>stop.abort(),{signal,passive:true});

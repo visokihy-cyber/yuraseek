@@ -731,6 +731,7 @@ function mapWait(active){
  b.onclick=()=>{select.value='scheme';switchLayer();select.focus({preventScroll:true})};
  googleCanvas.setAttribute('aria-busy','true');p.append(label,b);googleCanvas.append(p);
 }
+let languageSatellite=false;
 async function switchLayer(keepMessage=false){
  setViewFromActive();
  const ticket=++revision,mode=select.value;
@@ -741,6 +742,7 @@ async function switchLayer(keepMessage=false){
  if(mode==='scheme'){originalDraw(visible(),true);syncSchemeSelection();sizeSchemeMarkers();return;}get('map-zoom-out').disabled=false;get('map-zoom-in').disabled=false;
  try{
   await initGoogle();if(ticket!==revision)return;
+  if(languageSatellite){googleMap.setMapTypeId('hybrid');languageSatellite=false}
   sync(false);drawLocation();
   if(restoredGooglePoint&&activeRoutePoint===restoredGooglePoint)showMapPoint(restoredGooglePoint);
   if(pendingGoogleFit)applyPendingGoogleFit();
@@ -1284,6 +1286,67 @@ document.addEventListener('ys:browse-places',event=>{
 document.addEventListener('yura:route-to',e=>{setRouteEndpoint('destination',String(e.detail.key||e.detail.id));if(get('placeDialog').open)get('placeDialog').close();get('routeDialog').showModal();});
 document.addEventListener('yura:route-from',e=>{setRouteEndpoint('origin',String(e.detail.key||e.detail.id));if(get('placeDialog').open)get('placeDialog').close();get('routeDialog').showModal();});
 sync(false);
+// Transfer the map and its visible place independently of browser history.
+document.addEventListener('ys:language-save',({detail})=>{
+ const dialog=get('placeDialog'),modal=dialog.open;
+ const body=get(modal?'placeDialogBody':'mapDetailBody');
+ const card=body.querySelector('.card');
+ const panel=modal||!get('mapDetail').hidden;
+ const point=routePoints.find(p=>p.key===activeMapLabel&&p.id!=null);
+ const camera=googleMap?.getCenter();
+ const state={layer:select.value,label:point?.key,preview:get('map-preview')?.hidden===false};
+ if(select.value==='scheme'){
+  if(!initialScheme)state.box=schema.getAttribute('viewBox').split(/\s+/).map(Number);
+ }else if(camera&&(!mobileLayout.matches||document.body.dataset.pane==='map'||!fittedSize)){
+  state.camera={lat:camera.lat(),lng:camera.lng(),zoom:googleMap.getZoom()};
+  state.satellite=googleMap.getMapTypeId()==='hybrid';
+ }
+ detail.map=state;
+ if(panel&&card)detail.place={
+  id:modal?card.dataset.placeId:body.dataset.place||activeMapId,
+  key:card.dataset.pointKey,modal,expanded:!!card.querySelector('details[open]'),
+  scroll:body.scrollTop,dialogScroll:modal?dialog.scrollTop:0
+ };
+});
+document.addEventListener('ys:language-restore',({detail})=>{
+ const {place,map:state}=detail;
+ if(!state)return;
+ const point=routePoints.find(p=>p.id!=null&&p.key===state.label);
+ if(point){
+  activeMapLabel=activeRoutePoint=point.key;
+  setRouteEndpoint('destination',point.key);
+  get('map-route').classList.add('route-suggested');
+  sync(false);
+  if(mobileLayout.matches&&state.preview)document.dispatchEvent(new CustomEvent('yura:map-point',{detail:{id:point.id,key:point.key,directions:directionsURL(null,point,'driving')}}));
+ }
+ if(state.layer==='scheme'){
+  if(select.value!=='scheme'){select.value='scheme';switchLayer()}
+  if(Array.isArray(state.box)&&state.box.length===4&&state.box.every(Number.isFinite)&&state.box[2]>0&&state.box[3]>0)setSchemeBox(state.box.slice());
+ }else if(validMapCentre(state.camera)&&Number.isFinite(state.camera.zoom)){
+  const {lat,lng,zoom}=state.camera;
+  pendingGoogleFit=null;releaseOverview();
+  view={lat,lng,zoom};
+  if(googleMap)googleMap.moveCamera({center:{lat,lng},zoom});
+  if(state.satellite)languageSatellite=true;
+  if(googleMap&&languageSatellite){googleMap.setMapTypeId('hybrid');languageSatellite=false}
+ }
+ if(!place||!all.some(p=>String(p.id)===String(place.id)))return;
+ const modal=place.modal||mobileLayout.matches;
+ if(modal)openPhoto(place.id,place.key);
+ else originalOpen(nz?String(place.id):Number(place.id));
+ const body=get(modal?'placeDialogBody':'mapDetailBody'),card=body.querySelector('.card');
+ if(!card)return;
+ if(place.key)card.dataset.pointKey=place.key;
+ decorateRoutes();
+ const details=card.querySelector('details');
+ if(details)details.open=place.expanded;
+ const restoreCard=()=>{
+  if(!card.isConnected)return;
+  body.scrollTop=place.scroll;
+  if(modal)get('placeDialog').scrollTop=place.dialogScroll;
+ };
+ restoreCard();requestAnimationFrame(restoreCard);
+},{once:true});
 const resumedLayer=history.state?.ysSheetData;
 const useOverview=location.hash==='#geography'&&(resumedLayer?.hotelDialog?.map||resumedLayer?.placeDialog?.map||resumedLayer?.['trip-nearby']?.map)?.layer==='scheme';
 select.value=select.dataset.active=frame.dataset.layer=useOverview?'scheme':'google';
